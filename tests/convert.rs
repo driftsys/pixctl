@@ -431,6 +431,75 @@ fn a_grandchild_process_is_killed_with_the_group() {
     assert!(!marker.exists());
 }
 
+#[test]
+fn ctrl_c_kills_the_converter_group_and_removes_the_temporary_directory() {
+    use std::os::unix::process::ExitStatusExt;
+    use std::time::{Duration, Instant};
+
+    let d = TempDir::new().unwrap();
+    let tmpdir = d.path().join("tmp");
+    std::fs::create_dir(&tmpdir).unwrap();
+    let started = d.path().join("started");
+    let alive = d.path().join("alive");
+    // The converter starts a grandchild, says it has started, then hangs. Each
+    // writes to `alive` after 3 s, unless it is killed first.
+    let conv = script(
+        d.path(),
+        "fake-inkscape",
+        &format!(
+            "(sleep 3; echo grandchild >> '{alive}') &\ntouch '{started}'\nsleep 3\necho converter >> '{alive}'",
+            alive = alive.display(),
+            started = started.display()
+        ),
+    );
+    let input = emf(d.path(), "a.emf");
+    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("pixctl"))
+        .env("PATH", "")
+        .env("TMPDIR", &tmpdir)
+        .env("PIXCTL_CONVERTER", &conv)
+        .env("PIXCTL_CONVERT_TIMEOUT_SECS", "60")
+        .arg("inspect")
+        .arg(&input)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+
+    let start = Instant::now();
+    while !started.exists() {
+        assert!(start.elapsed() < Duration::from_secs(20), "no conversion");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(std::fs::read_dir(&tmpdir).unwrap().count(), 1);
+    let sent = std::process::Command::new("/bin/sh")
+        .args(["-c", "kill -INT \"$0\""])
+        .arg(child.id().to_string())
+        .status()
+        .unwrap();
+    assert!(sent.success());
+
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if start.elapsed() > Duration::from_secs(20) {
+            let _ = child.kill();
+            panic!("pixctl did not stop on SIGINT");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    // pixctl ends with SIGINT itself, so a shell reports 130.
+    assert_eq!(status.signal(), Some(2), "{status:?}");
+    let left: Vec<_> = std::fs::read_dir(&tmpdir).unwrap().collect();
+    assert!(left.is_empty(), "{left:?}");
+    std::thread::sleep(Duration::from_secs(4));
+    assert!(
+        !alive.exists(),
+        "{}",
+        std::fs::read_to_string(&alive).unwrap_or_default()
+    );
+}
+
 /// Runs the real Inkscape from `PATH` on `fixtures/rect.wmf`. It is ignored by
 /// default; `just test-converter` runs it, and the `converter` CI job installs
 /// Inkscape first.

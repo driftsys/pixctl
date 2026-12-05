@@ -220,6 +220,10 @@ continues with the next file. On Unix the converter runs in its own process
 group and a timeout kills the whole group with the `kill` utility. Without
 `kill`, a process that the converter started can outlive the limit.
 
+On Unix, Ctrl-C (SIGINT), SIGTERM or SIGHUP during a conversion kills the
+converter's process group the same way and removes the temporary directory;
+pixctl then ends with that signal (a shell reports status 130 for Ctrl-C).
+
 Two errors apply (see [Error codes](#error-codes)):
 
 - With no converter installed, the file gets `unsupported_type`, with the hint

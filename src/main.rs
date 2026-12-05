@@ -1,10 +1,11 @@
 use clap::Parser;
 use pixctl::cli::{Cli, Command};
-use pixctl::{check, fit_cmd, inspect, output};
+use pixctl::{check, convert, fit_cmd, inspect, output};
 use std::io::IsTerminal;
 
 fn main() {
     let cli = Cli::parse();
+    convert::stop_on_signals();
     let code = match cli.command {
         Command::Inspect {
             images,

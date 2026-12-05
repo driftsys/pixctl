@@ -38,6 +38,12 @@ serde = { version = "1", features = ["derive"] }
 same-file = "1.0.6"
 tempfile = "3"
 
+# Stops the EMF/WMF converter on Ctrl-C, SIGTERM and SIGHUP (src/convert.rs).
+[target.'cfg(unix)'.dependencies]
+signal-hook = { version = "0.4", default-features = false, features = [
+  "iterator",
+] }
+
 [dev-dependencies]
 ab_glyph = "0.2"
 assert_cmd = "2"
