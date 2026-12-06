@@ -2,14 +2,20 @@
 //! LibreOffice.
 //!
 //! On Unix, the converter runs in its own process group, and a timeout kills
-//! the whole group with the `kill` utility (no `libc` dependency). If `kill` is
-//! not installed, only the converter process itself is killed, and a child
-//! process that it started can outlive the timeout. On other platforms only
-//! the converter process is killed.
+//! the whole group with the `kill` utility. If `kill` is not installed, only
+//! the converter process itself is killed, and a child process that it started
+//! can outlive the timeout. On other platforms only the converter process is
+//! killed.
+//!
+//! Because of its own process group, the converter does not get the SIGINT
+//! that Ctrl-C sends to the terminal's foreground group. [`stop_on_signals`]
+//! makes SIGINT, SIGTERM and SIGHUP kill the group of the conversion that runs
+//! and remove its temporary directory before pixctl ends with that signal.
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::output::Failure;
@@ -137,28 +143,143 @@ pub fn parse_timeout(value: Option<&str>) -> Duration {
     Duration::from_secs(secs)
 }
 
-/// Kills the converter and, on Unix, its process group, then reaps it.
-fn kill_tree(child: &mut std::process::Child) {
-    #[cfg(unix)]
+/// Sends SIGKILL to the process group `group` with the `kill` utility.
+#[cfg(unix)]
+fn kill_group(group: u32) {
     for kill in ["/bin/kill", "/usr/bin/kill"] {
         let status = Command::new(kill)
             .args(["-KILL", "--"])
-            .arg(format!("-{}", child.id()))
+            .arg(format!("-{group}"))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status();
         if status.is_ok_and(|s| s.success()) {
-            break;
+            return;
         }
     }
+}
+
+/// Kills the converter and, on Unix, its process group. The caller reaps it.
+fn kill_tree(child: &mut std::process::Child) {
+    #[cfg(unix)]
+    kill_group(child.id());
     let _ = child.kill();
+}
+
+/// The conversion that runs now: its temporary directory and, once the
+/// converter has started, its process group (the converter's PID).
+#[cfg_attr(not(unix), allow(dead_code))]
+struct Active {
+    dir: PathBuf,
+    group: Option<u32>,
+}
+
+/// The conversion that runs now, read by the signal thread. Conversions run
+/// one at a time, so one slot is enough.
+static ACTIVE: Mutex<Option<Active>> = Mutex::new(None);
+
+fn active() -> MutexGuard<'static, Option<Active>> {
+    ACTIVE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Owns the temporary directory of one conversion and publishes it in
+/// [`ACTIVE`] for as long as it exists.
+///
+/// The drop removes the directory and clears [`ACTIVE`] under one lock, so a
+/// signal either finds the directory published or finds it already removed.
+struct Scope {
+    tmp: Option<tempfile::TempDir>,
+}
+
+impl Scope {
+    fn enter(tmp: tempfile::TempDir) -> Self {
+        *active() = Some(Active {
+            dir: tmp.path().to_path_buf(),
+            group: None,
+        });
+        Scope { tmp: Some(tmp) }
+    }
+
+    fn path(&self) -> &Path {
+        self.tmp.as_ref().map_or(Path::new(""), |t| t.path())
+    }
+
+    /// Starts `cmd` and publishes its process group. The lock is held across
+    /// the start, so a signal cannot fall between the start and the record.
+    fn spawn(&self, cmd: &mut Command) -> std::io::Result<std::process::Child> {
+        let mut slot = active();
+        let child = cmd.spawn()?;
+        if let Some(a) = slot.as_mut() {
+            a.group = Some(child.id());
+        }
+        Ok(child)
+    }
+}
+
+impl Drop for Scope {
+    fn drop(&mut self) {
+        let mut slot = active();
+        drop(self.tmp.take());
+        *slot = None;
+    }
+}
+
+/// Removes `dir`, retrying for a short while: a killed converter can still
+/// finish a write after the kill was sent.
+#[cfg(unix)]
+fn remove_dir(dir: &Path) {
+    for _ in 0..40 {
+        match std::fs::remove_dir_all(dir) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            _ => return,
+        }
+    }
+}
+
+/// Makes SIGINT (Ctrl-C), SIGTERM and SIGHUP stop a running conversion.
+///
+/// A background thread waits for the first of these signals. It then kills
+/// the process group of the conversion that runs, if any, removes its
+/// temporary directory, and ends pixctl with the default action of the signal,
+/// so the parent sees the signal (a shell reports status 130 for Ctrl-C). The
+/// lock on [`ACTIVE`] is kept until the end, so no new conversion starts.
+///
+/// Call it once, from `main`. On other platforms it does nothing: there the
+/// converter shares the console with pixctl and gets Ctrl-C itself.
+pub fn stop_on_signals() {
+    #[cfg(unix)]
+    {
+        use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
+        let Ok(mut signals) = signal_hook::iterator::Signals::new([SIGINT, SIGTERM, SIGHUP]) else {
+            return;
+        };
+        let _ = std::thread::Builder::new()
+            .name("pixctl-signals".to_string())
+            .spawn(move || {
+                let Some(sig) = signals.forever().next() else {
+                    return;
+                };
+                let mut slot = active();
+                if let Some(a) = slot.take() {
+                    if let Some(group) = a.group {
+                        kill_group(group);
+                    }
+                    remove_dir(&a.dir);
+                }
+                let _ = signal_hook::low_level::emulate_default_handler(sig);
+                std::process::exit(128 + sig);
+            });
+    }
 }
 
 /// Converts `input` to a PNG in a temporary directory and decodes it.
 ///
 /// The converter is killed when it runs longer than `limit`. The temporary
-/// directory is removed on every path.
+/// directory is removed on every path, and by [`stop_on_signals`] when a
+/// signal ends pixctl during the conversion.
 pub fn to_png(
     conv: &Converter,
     input: &Path,
@@ -171,10 +292,12 @@ pub fn to_png(
         .unwrap_or_else(|| conv.program.display().to_string());
     let fail = |msg: String| convert_failed(input, format!("{name}: {msg}"), None);
 
-    let tmp = tempfile::Builder::new()
-        .prefix("pixctl-convert")
-        .tempdir()
-        .map_err(|e| fail(format!("cannot create a temporary directory: {e}")))?;
+    let tmp = Scope::enter(
+        tempfile::Builder::new()
+            .prefix("pixctl-convert")
+            .tempdir()
+            .map_err(|e| fail(format!("cannot create a temporary directory: {e}")))?,
+    );
 
     // A relative path that starts with `-` would be read as an option.
     let input = if input.is_absolute() {
@@ -208,8 +331,8 @@ pub fn to_png(
     cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    let mut child = cmd
-        .spawn()
+    let mut child = tmp
+        .spawn(&mut cmd)
         .map_err(|e| fail(format!("cannot start the converter: {e}")))?;
 
     let start = Instant::now();
