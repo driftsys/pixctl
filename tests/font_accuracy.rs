@@ -166,6 +166,22 @@ fn marks_beside_the_text_do_not_change_the_size() {
 }
 
 #[test]
+fn a_dense_dot_grid_beside_the_text_is_low_confidence() {
+    // The dots are close enough to form lines, and there are more lines of dots
+    // than lines of text. The estimate is then the size of the dots.
+    let dots: Vec<_> = (0..240)
+        .map(|i| (50 + i % 20 * 10, i / 20 * 10, 4, 4))
+        .collect();
+    for face in FACES {
+        for em_px in [14.0, 20.0] {
+            let text = render_text(&spec(face, em_px, 3, false));
+            let est = estimate(&with_marks(&text, 300, 200, &dots));
+            assert_eq!(est.confidence, Confidence::Low, "{face:?} {em_px} {est:?}");
+        }
+    }
+}
+
+#[test]
 fn photo_like_is_low_confidence() {
     assert_eq!(
         estimate(&photo_like(400, 300, 1)).confidence,

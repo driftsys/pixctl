@@ -81,7 +81,7 @@ pub const MAX_HEIGHT_RATIO: f32 = 2.5;
 /// |-------|-----------|-------------------|--------------------|
 /// | 0.3   | 261       | 2                 | `stepped_boxes_do_not_chain_into_one_tall_line`, `offset_columns_stay_separate` |
 /// | 0.5   | 261       | 2                 | none |
-/// | 0.7   | 261       | 2                 | `split_lines_are_merged` |
+/// | 0.7   | 261       | 2                 | `split_lines_are_merged`, `merged_lines_keep_the_bottom_of_each_glyph` |
 ///
 /// 0.3 joins glyphs that belong to different lines. 0.7 leaves a line split
 /// when its glyphs have very different heights.
@@ -95,7 +95,7 @@ pub const MIN_OVERLAP: f32 = 0.5;
 ///
 /// | value | confident | confidently wrong | failing tests |
 /// |-------|-----------|-------------------|---------------|
-/// | 2.0   | 260       | 2                 | `wide_word_gap_is_one_line` |
+/// | 2.0   | 260       | 2                 | `wide_word_gap_is_one_line`, `merged_lines_keep_the_bottom_of_each_glyph` |
 /// | 3.0   | 261       | 2                 | none |
 /// | 4.0   | 261       | 2                 | `gap_above_the_limit_is_two_lines`, `marks_beside_the_text_do_not_change_the_size`, `many_separate_lines_finish_in_bounded_time` |
 ///
@@ -623,22 +623,34 @@ mod tests {
 
     #[test]
     fn merged_lines_keep_the_bottom_of_each_glyph() {
-        // The first and the last glyph form one line, the three others a
-        // second one that merges with it. The bottoms are 13, 21, 23, 23 and
-        // 27, so the ascent is 23 - 10 + 1.
-        let est = estimate(&boxes(
-            50,
-            40,
-            &[
-                (2, 10, 6, 4),
-                (10, 14, 6, 14),
-                (18, 14, 6, 10),
-                (26, 14, 6, 10),
-                (34, 12, 6, 10),
-            ],
-        ));
-        assert_eq!((est.glyphs, est.lines), (5, 1));
-        assert_eq!(est.px, Some(14.0 * K));
+        // The first and the last glyph form one line, the others a second one
+        // that merges with it. Each case has its own median
+        // bottom: the ascents are 23 - 10 + 1 and 21 - 10 + 1.
+        for (rects, ascent) in [
+            (
+                &[
+                    (2, 10, 6, 4),
+                    (10, 14, 6, 14),
+                    (18, 14, 6, 10),
+                    (26, 14, 6, 10),
+                    (34, 12, 6, 10),
+                ][..],
+                14.0,
+            ),
+            (
+                &[
+                    (2, 10, 6, 4),
+                    (10, 14, 6, 14),
+                    (18, 14, 6, 10),
+                    (26, 12, 6, 10),
+                ][..],
+                12.0,
+            ),
+        ] {
+            let est = estimate(&boxes(50, 40, rects));
+            assert_eq!((est.glyphs, est.lines), (rects.len(), 1));
+            assert_eq!(est.px, Some(ascent * K));
+        }
     }
 
     #[test]
@@ -654,6 +666,21 @@ mod tests {
             .collect();
         let est = estimate(&boxes(90, 160, &rects));
         assert_eq!((est.glyphs, est.lines), (28, 4));
+        assert_eq!(est.confidence, Confidence::High);
+    }
+
+    #[test]
+    fn the_variation_is_not_that_of_the_core_bands() {
+        // 4 lines with an ascent of 20 px. In every other line, 6 of the 7
+        // glyphs are only 6 px high.
+        let rects: Vec<_> = (0..28)
+            .map(|i| {
+                let h = if i / 7 % 2 == 1 && i % 7 > 0 { 6 } else { 20 };
+                (4 + i % 7 * 10, 24 + i / 7 * 35 - h, 6, h)
+            })
+            .collect();
+        let est = estimate(&boxes(90, 160, &rects));
+        assert_eq!((est.lines, est.px), (4, Some(20.0 * K)));
         assert_eq!(est.confidence, Confidence::High);
     }
 

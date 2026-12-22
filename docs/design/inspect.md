@@ -87,10 +87,11 @@ Known limitations:
   taller than the letters, the estimate can be too large
   ([pixctl#16](https://github.com/driftsys/pixctl/issues/16)).
 - A dense dot grid beside the text can give lines of dots that outnumber the
-  text lines, so the estimate is the size of the dots
+  text lines, so the estimate is the size of the dots, and a very dense grid
+  gives it with high confidence
   ([pixctl#16](https://github.com/driftsys/pixctl/issues/16)).
-- Text without capitals, ascenders and digits on most lines reads 20 to 28 % too
-  small.
+- Text without capitals, ascenders and digits on most lines reads too small, by
+  about 20 to 30 % in the fixture faces.
 - Chinese and Japanese text, and strongly reduced text whose letters merge, read
   too large. Fonts with short ascenders read too small
   ([AD-0011](../decisions/0011-k-calibration-rule.md)).

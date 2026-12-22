@@ -23,7 +23,8 @@ threshold is tuned to one corpus image.
 
 The median height is weighted by the glyph heights. With a plain median, a grid
 of small dots beside the text removed the text itself. A grid whose summed dot
-heights exceed those of the text still does.
+heights exceed those of the text still removes every glyph taller than
+`MAX_HEIGHT_RATIO` × the dot height.
 
 ## Consequences
 
