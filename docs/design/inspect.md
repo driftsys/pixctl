@@ -78,7 +78,7 @@ parses the arguments, calls the commands. `check` and `fit` are in
      and fill filters of step 3 (speckle noise is mostly smaller specks);
    - the coefficient of variation of the ascents is below `MAX_CV` (0.35).
 
-   Short text and mixed text sizes therefore get `low`
+   Short text and strongly mixed text sizes therefore get `low`
    ([AD-0020](../decisions/0020-keep-the-confidence-minimums.md)).
 
    With no line, `px` is `null`. The reported `lines` and `glyphs` count the
@@ -86,6 +86,9 @@ parses the arguments, calls the commands. `check` and `fit` are in
 
 Known limitations:
 
+- The estimate is one median size. When the text sizes differ and the variation
+  stays below `MAX_CV`, smaller text can be below the limit while the result is
+  confident ([pixctl#19](https://github.com/driftsys/pixctl/issues/19)).
 - A small icon, checkbox or box beside the text joins its line. When it is
   taller than the letters, the estimate can be too large
   ([pixctl#16](https://github.com/driftsys/pixctl/issues/16)).
