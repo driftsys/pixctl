@@ -1,6 +1,7 @@
 //! Estimates the font size of the text in a raster image.
 //!
-//! The estimate is the median height of the text lines, scaled by [`K`].
+//! The estimate is the median height of the text lines (lines of two or more
+//! glyphs), scaled by [`K`].
 
 use image::{GrayImage, Luma};
 use imageproc::region_labelling::{connected_components, Connectivity};
@@ -29,15 +30,23 @@ use serde::Serialize;
 /// 24 px, line height 24 px). The midpoint is 1.0451.
 pub const K: f32 = 1.045;
 /// Fewest text lines needed for a high-confidence estimate. A text line has
-/// two or more glyphs: isolated specks are not text.
+/// two or more glyphs: a glyph alone on its line is a mark, not text.
 pub const MIN_LINES: usize = 3;
-/// Fewest glyph-like components, counted in text lines only, needed for a
-/// high-confidence estimate.
+/// Fewest glyphs in the text lines needed for a high-confidence estimate.
 pub const MIN_GLYPHS: usize = 20;
-/// Smallest share of the glyph-like components that sit in text lines (lines
-/// of two or more glyphs). Random noise leaves most of its components alone on
-/// their line, text does not.
-pub const MIN_TEXT_SHARE: f32 = 0.5;
+/// Smallest share of the components that pass the size, aspect and fill
+/// filters, needed for a high-confidence estimate. Speckle noise consists
+/// mostly of specks that are too small to be glyphs.
+///
+/// Measured on the diagram corpus (288 images) and on 330 black-and-white
+/// speckle images (2 to 40 % black):
+///
+/// | value | corpus confident | confidently wrong | confident speckle images |
+/// |-------|------------------|-------------------|--------------------------|
+/// | 0.2   | 260              | 4                 | 1                        |
+/// | 0.3   | 260              | 4                 | 0                        |
+/// | 0.4   | 257              | 4                 | 0                        |
+pub const MIN_GLYPH_SHARE: f32 = 0.3;
 /// Coefficient of variation of the line heights that a high-confidence
 /// estimate must stay below.
 pub const MAX_CV: f32 = 0.35;
@@ -47,66 +56,56 @@ pub const MAX_CV: f32 = 0.35;
 /// 20 x 20, so both pass this filter. A square outline needs a side of 26 px
 /// or more to fall below 0.15. Smaller outlines are not rejected by fill.
 /// Glyph strokes fill a larger share of their box. The value was checked only
-/// on the diagram corpus (DejaVu, Liberation and Noto, 8 to 24 px), not
-/// derived from per-glyph fill measurements.
+/// on the diagram corpus (Noto Sans, labels from 6 to 20 px), not derived from
+/// per-glyph fill measurements.
 pub const MIN_FILL: f32 = 0.15;
-/// Largest glyph height as a multiple of the median glyph height. A component
-/// taller than this is a bar, a frame or a merged shape, not a glyph.
+/// Largest glyph height as a multiple of the height-weighted median glyph
+/// height: the height at which the glyphs up to it make up half of the summed
+/// heights. A component taller than this is a bar, a frame or a merged shape.
+/// The weight keeps many small marks, such as a dot grid, from setting a limit
+/// that removes the text.
 ///
-/// Measured on the diagram corpus (288 images) with the final grouping (core
-/// bands, merge passes, text-share rule):
+/// Measured on the diagram corpus (288 images) and on 72 images of text beside
+/// a grid of 4 x 4 px dots:
 ///
-/// | ratio | confident | confidently wrong | tests |
-/// |-------|-----------|-------------------|-------|
-/// | 2.5   | 261       | 5 of 261 (1.9 %)  | pass  |
-/// | 3.0   | 259       | 4 of 259 (1.5 %)  | pass  |
-/// | 4.0   | 256       | 4 of 256 (1.6 %)  | pass  |
-///
-/// All three pass the noise test, which runs 16 noise images, so the ratio is
-/// not tuned to one image. 2.5 has the most confident images but sits just
-/// under the 2 % limit for wrong estimates. 3.0 is the smallest of the other
-/// two values with the lower wrong share, and keeps more confident images than
-/// 4.0. Re-check the tests whenever the grouping changes.
-pub const MAX_HEIGHT_RATIO: f32 = 3.0;
+/// | ratio | corpus confident | confidently wrong | wrong beside a dot grid |
+/// |-------|------------------|-------------------|-------------------------|
+/// | 2.0   | 261              | 5                 | 8                       |
+/// | 2.5   | 260              | 4                 | 0                       |
+/// | 3.0   | 260              | 5                 | 0                       |
+/// | 4.0   | 258              | 5                 | 0                       |
+pub const MAX_HEIGHT_RATIO: f32 = 2.5;
 /// Smallest overlap of a glyph with the core band of a line, as a share of
 /// the shorter of the two. Glyphs of one line share most of their rows. A
 /// neighbouring line, or a column that is offset down, shares less.
 ///
-/// Measured on the diagram corpus (288 images) with the final grouping:
+/// Measured on the diagram corpus (288 images):
 ///
-/// | value | confident | confidently wrong | tests |
-/// |-------|-----------|-------------------|-------|
-/// | 0.3   | 259       | 2 of 259          | stepped-box test fails |
-/// | 0.5   | 259       | 4 of 259          | pass  |
-/// | 0.7   | 259       | 4 of 259          | pass  |
+/// | value | confident | confidently wrong | failing unit tests |
+/// |-------|-----------|-------------------|--------------------|
+/// | 0.3   | 260       | 2                 | `stepped_boxes_do_not_chain_into_one_tall_line`, `offset_columns_stay_separate` |
+/// | 0.5   | 260       | 4                 | none |
+/// | 0.7   | 260       | 4                 | `split_lines_are_merged` |
 ///
-/// 0.3 chains boxes that step down by 40 % of the glyph height
-/// (`stepped_boxes_do_not_chain_into_one_tall_line`). 0.5 and 0.7 give the
-/// same corpus result, and 0.5 is the smaller of the two, so it accepts
-/// the glyphs of a line with a descender or an ascender more easily.
+/// 0.3 joins glyphs that belong to different lines. 0.7 leaves a line split
+/// when its glyphs have very different heights.
 pub const MIN_OVERLAP: f32 = 0.5;
 /// Largest horizontal gap between a glyph and a line, as a multiple of the
 /// larger core height of the two. The glyph height alone split a line at a
 /// word gap before a short glyph such as a dot (Noto 11 px). A farther glyph
 /// belongs to another column.
 ///
-/// Measured on the diagram corpus (288 images) with the final grouping:
+/// Measured on the diagram corpus (288 images):
 ///
-/// | value | confident | confidently wrong | tests |
-/// |-------|-----------|-------------------|-------|
-/// | 2.0   | 258       | 4 of 258          | pangram test fails |
-/// | 3.0   | 259       | 4 of 259          | pass  |
-/// | 4.0   | 259       | 4 of 259          | pass  |
+/// | value | confident | confidently wrong | failing tests |
+/// |-------|-----------|-------------------|---------------|
+/// | 2.0   | 259       | 4                 | `wide_word_gap_is_one_line`, `exact_sizes_within_tolerance` |
+/// | 3.0   | 260       | 4                 | none |
+/// | 4.0   | 260       | 4                 | `gap_above_the_limit_is_two_lines`, `marks_beside_the_text_do_not_change_the_size` |
 ///
-/// 2.0 fails `exact_sizes_within_tolerance` (a rendered pangram line). 3.0
-/// and 4.0 give the same corpus result, and 3.0 is the smaller of the two, so
-/// it keeps columns further apart separate.
+/// 2.0 splits a rendered pangram line at a word gap. 4.0 joins marks to text
+/// that is far away.
 pub const MAX_GAP: f32 = 3.0;
-/// A line of one glyph that is shorter than this share of the median height
-/// of the lines of two or more glyphs is dropped. It is the dot of an "i" or
-/// a "j", or a punctuation mark, that has no vertical overlap with the
-/// x-height glyphs of its own line.
-pub const MIN_LONE_HEIGHT: f32 = 0.5;
 /// Most merge passes of the line grouping. The corpus needs 2: one that merges
 /// and one that finds nothing left to merge.
 pub const MAX_PASSES: usize = 8;
@@ -131,13 +130,13 @@ pub fn usable_px(px: Option<f32>, confidence: Confidence) -> Option<f32> {
 /// Result of [`estimate`].
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct FontEstimate {
-    /// Estimated em size in pixels, or `None` when no text line was found.
+    /// Estimated em size in pixels, or `None` when no glyph was found.
     pub px: Option<f32>,
     pub confidence: Confidence,
-    /// Number of text lines found.
+    /// Number of text lines. When no line has two or more glyphs, the number of
+    /// lines of one glyph.
     pub lines: usize,
-    /// Number of glyph-like components in the text lines found. A component
-    /// that was dropped with a short line of one glyph is not counted.
+    /// Number of glyphs in those lines.
     pub glyphs: usize,
 }
 
@@ -151,9 +150,16 @@ struct Glyph {
     bottom: u32,
 }
 
+impl Glyph {
+    fn height(&self) -> u32 {
+        self.bottom - self.top + 1
+    }
+}
+
 /// Estimates the font size of the text in `img`.
 pub fn estimate(img: &GrayImage) -> FontEstimate {
-    let lines = group_lines(&glyph_spans(img));
+    let Glyphs { boxes, share } = glyph_spans(img);
+    let lines = group_lines(&boxes);
     let glyph_count: usize = lines.iter().map(|l| l.glyphs).sum();
     let mut heights: Vec<f32> = lines.iter().map(|l| l.height() as f32).collect();
     let Some(median) = median(&mut heights) else {
@@ -161,14 +167,13 @@ pub fn estimate(img: &GrayImage) -> FontEstimate {
             px: None,
             confidence: Confidence::Low,
             lines: 0,
-            glyphs: glyph_count,
+            glyphs: 0,
         };
     };
-    let text_lines = lines.iter().filter(|l| l.glyphs >= 2).count();
-    let text_glyphs: usize = lines.iter().map(|l| l.glyphs).filter(|&n| n >= 2).sum();
-    let confident = text_lines >= MIN_LINES
-        && text_glyphs >= MIN_GLYPHS
-        && text_glyphs as f32 >= MIN_TEXT_SHARE * glyph_count as f32
+    let confident = lines.iter().all(|l| l.glyphs >= 2)
+        && lines.len() >= MIN_LINES
+        && glyph_count >= MIN_GLYPHS
+        && share >= MIN_GLYPH_SHARE
         && coefficient_of_variation(&heights) < MAX_CV;
     FontEstimate {
         px: Some(median * K),
@@ -182,10 +187,17 @@ pub fn estimate(img: &GrayImage) -> FontEstimate {
     }
 }
 
-/// Binarises `img` with Otsu's threshold and returns the bounding boxes
-/// ([`Glyph`]) of the glyph-like 8-connected components of the minority class,
-/// after the fill and median-height filters.
-fn glyph_spans(img: &GrayImage) -> Vec<Glyph> {
+/// Glyph-like components of an image.
+struct Glyphs {
+    boxes: Vec<Glyph>,
+    /// Share of all components that pass the size, aspect and fill filters.
+    share: f32,
+}
+
+/// Binarises `img` with Otsu's threshold and returns the glyph-like
+/// 8-connected components of the minority class, after the fill and
+/// height filters.
+fn glyph_spans(img: &GrayImage) -> Glyphs {
     let level = otsu_level(img);
     let above = img.pixels().filter(|p| p.0[0] > level).count();
     // The majority class is the background.
@@ -213,6 +225,7 @@ fn glyph_spans(img: &GrayImage) -> Vec<Glyph> {
         b.3 = b.3.max(y);
         b.4 += 1;
     }
+    let components = boxes.len();
     let mut glyphs: Vec<Glyph> = boxes
         .into_iter()
         .filter(|b| b.4 >= 6)
@@ -231,14 +244,26 @@ fn glyph_spans(img: &GrayImage) -> Vec<Glyph> {
             )
         })
         .collect();
-    let mut heights: Vec<f32> = glyphs
-        .iter()
-        .map(|g| (g.bottom - g.top + 1) as f32)
-        .collect();
-    if let Some(median) = median(&mut heights) {
-        glyphs.retain(|g| ((g.bottom - g.top + 1) as f32) <= MAX_HEIGHT_RATIO * median);
+    let share = glyphs.len() as f32 / components.max(1) as f32;
+    if let Some(median) = weighted_median_height(&glyphs) {
+        glyphs.retain(|g| g.height() as f32 <= MAX_HEIGHT_RATIO * median as f32);
     }
-    glyphs
+    Glyphs {
+        boxes: glyphs,
+        share,
+    }
+}
+
+/// Median glyph height, each glyph weighted by its height.
+fn weighted_median_height(glyphs: &[Glyph]) -> Option<u32> {
+    let mut heights: Vec<u32> = glyphs.iter().map(Glyph::height).collect();
+    heights.sort_unstable();
+    let total: u64 = heights.iter().map(|&h| u64::from(h)).sum();
+    let mut sum = 0;
+    heights.into_iter().find(|&h| {
+        sum += u64::from(h);
+        sum * 2 >= total
+    })
 }
 
 /// A text line under construction: its bounding box, its glyph count and its
@@ -264,7 +289,7 @@ impl Line {
     }
 
     fn height(&self) -> u32 {
-        self.bbox.bottom - self.bbox.top + 1
+        self.bbox.height()
     }
 
     fn core_height(&self) -> f32 {
@@ -334,14 +359,14 @@ fn sweep(mut lines: Vec<Line>, reach: i64) -> Vec<Line> {
 /// in left order can start a line that a later glyph links to another one.
 /// The passes stop when one merges nothing or after [`MAX_PASSES`].
 ///
-/// A line of one glyph that is much shorter than the lines of two or more
-/// glyphs is dropped ([`MIN_LONE_HEIGHT`]), with its glyph. Each line is the
-/// bounding box of its glyphs.
+/// Lines of one glyph are dropped with their glyph when at least one line has
+/// two or more: they are the dot of an "i", a punctuation mark or a marker, not
+/// text. Each line is the bounding box of its glyphs.
 ///
 /// Each pass either merges at least two lines or is the last one, so there
 /// are at most as many passes as glyphs. The cap keeps the cost bounded on
 /// images with many glyph-like components. The test
-/// `large_noise_finishes_in_bounded_time` runs 2000 x 2000 noise.
+/// `many_separate_lines_finish_in_bounded_time` runs 100,000 components.
 ///
 /// The search window of a pass is [`MAX_GAP`] times the largest core height.
 /// A merge never makes a core height larger than the largest one before it,
@@ -357,13 +382,8 @@ fn group_lines(glyphs: &[Glyph]) -> Vec<Line> {
             break;
         }
     }
-    let mut heights: Vec<f32> = lines
-        .iter()
-        .filter(|l| l.glyphs >= 2)
-        .map(|l| l.height() as f32)
-        .collect();
-    if let Some(median) = median(&mut heights) {
-        lines.retain(|l| l.glyphs >= 2 || l.height() as f32 >= MIN_LONE_HEIGHT * median);
+    if lines.iter().any(|l| l.glyphs >= 2) {
+        lines.retain(|l| l.glyphs >= 2);
     }
     lines
 }
@@ -592,8 +612,8 @@ mod tests {
     #[test]
     fn dot_above_an_x_height_line_is_dropped() {
         // "min" with 14 px x-height glyphs: the dot of the "i" does not
-        // overlap any of them vertically. The dot is dropped with its line, so
-        // 3 of the 4 components are counted.
+        // overlap any of them vertically. It is alone on its line, so it is
+        // dropped and 3 of the 4 components are counted.
         let est = estimate(&boxes(
             50,
             40,
@@ -675,6 +695,88 @@ mod tests {
         }
         let est = estimate(&img);
         assert_eq!((est.glyphs, est.lines), (21, 3));
+    }
+
+    #[test]
+    fn fill_filter_drops_a_thin_shape_and_keeps_a_thicker_one() {
+        // An L in a 20 x 20 box: 39 of 400 pixels (0.0975) with 1 px strokes,
+        // 76 of 400 (0.19) with 2 px strokes.
+        for (stroke, glyphs) in [(1, 0), (2, 1)] {
+            let img = boxes(40, 40, &[(5, 5, stroke, 20), (5, 25 - stroke, 20, stroke)]);
+            assert_eq!(estimate(&img).glyphs, glyphs, "stroke {stroke}");
+        }
+    }
+
+    #[test]
+    fn height_filter_is_relative_to_the_weighted_median() {
+        // The text is 10 px high, so the limit is 25 px.
+        for (height, glyphs) in [(25, 22), (26, 21)] {
+            let mut img = grid_in(140, 80, 0, 0, 3, 7);
+            image::imageops::replace(&mut img, &boxes(8, height, &[(0, 0, 8, height)]), 90, 4);
+            assert_eq!(estimate(&img).glyphs, glyphs, "height {height}");
+        }
+    }
+
+    #[test]
+    fn small_marks_do_not_remove_taller_text() {
+        // 21 glyphs of 6 x 16 px and 30 dots of 4 x 4 px. The dots are the
+        // majority, so the plain median height is 4 px and its limit 10 px.
+        let mut rects: Vec<_> = (0..21)
+            .map(|i| (4 + i % 7 * 10, 4 + i / 7 * 30, 6, 16))
+            .collect();
+        rects.extend((0..30).map(|i| (150 + i % 5 * 20, 4 + i / 5 * 14, 4, 4)));
+        let glyphs = glyph_spans(&boxes(260, 100, &rects)).boxes;
+        assert_eq!(glyphs.len(), 51);
+    }
+
+    #[test]
+    fn lone_glyphs_do_not_count_as_text_lines() {
+        // Lone 16 px marks, each on its own rows and far from the text.
+        let marks = |n: u32| (0..n).map(|i| (200, 4 + i * 20, 8, 16));
+        let text = |rows: u32, per_row: u32| {
+            (0..rows).flat_map(move |r| (0..per_row).map(move |c| (4 + c * 10, 4 + r * 20, 6, 10)))
+        };
+        let est = |rows, per_row, n| {
+            let rects: Vec<_> = text(rows, per_row).chain(marks(n)).collect();
+            estimate(&boxes(220, 260, &rects))
+        };
+        // Neither the line count nor the glyph count includes the marks.
+        let two_lines = est(2, 12, 5);
+        assert_eq!((two_lines.lines, two_lines.glyphs), (2, 24));
+        assert_eq!(two_lines.confidence, Confidence::Low);
+        let few_glyphs = est(3, 6, 5);
+        assert_eq!((few_glyphs.lines, few_glyphs.glyphs), (3, 18));
+        assert_eq!(few_glyphs.confidence, Confidence::Low);
+        // The marks change neither the size nor the confidence.
+        assert_eq!(est(3, 7, 12), est(3, 7, 0));
+        assert_eq!(est(3, 7, 12).confidence, Confidence::High);
+        // Two glyphs are enough for a text line.
+        assert_eq!(est(10, 2, 0).confidence, Confidence::High);
+    }
+
+    #[test]
+    fn only_lone_glyphs_is_low() {
+        let rects: Vec<_> = (0..24)
+            .map(|i| (4 + i % 4 * 50, 4 + i / 4 * 20, 6, 10))
+            .collect();
+        let est = estimate(&boxes(220, 130, &rects));
+        assert_eq!((est.lines, est.glyphs), (24, 24));
+        assert!(est.px.is_some());
+        assert_eq!(est.confidence, Confidence::Low);
+    }
+
+    #[test]
+    fn many_specks_give_low_confidence() {
+        // 21 glyphs and specks of 2 x 2 px: 21 of 70 components is 0.3.
+        for (specks, confidence) in [(49, Confidence::High), (50, Confidence::Low)] {
+            let mut rects: Vec<_> = (0..21)
+                .map(|i| (4 + i % 7 * 10, 4 + i / 7 * 20, 6, 10))
+                .collect();
+            rects.extend((0..specks).map(|i| (120 + i % 10 * 5, 4 + i / 10 * 5, 2, 2)));
+            let est = estimate(&boxes(200, 80, &rects));
+            assert_eq!(est.glyphs, 21);
+            assert_eq!(est.confidence, confidence, "{specks} specks");
+        }
     }
 
     #[test]

@@ -48,6 +48,8 @@ parses the arguments, calls the commands. `check` and `fit` are in
    fill (area ÷ bounding-box area) is at least `MIN_FILL`. The fill filter
    removes large thin outlines; small ones pass it. Then every component taller
    than `MAX_HEIGHT_RATIO` × the median height of the remaining ones is dropped.
+   This median weights each glyph by its height, so many small marks do not set
+   it.
 4. Glyphs are grouped into text lines
    ([AD-0018](../decisions/0018-line-grouping-filter-then-region.md)). A line
    has a bounding box and a core band, which runs from the mean top row to the
@@ -61,25 +63,26 @@ parses the arguments, calls the commands. `check` and `fit` are in
    The pass repeats on the resulting lines until nothing merges, at most
    `MAX_PASSES` times. This cap, and a search limited to lines within reach,
    bound the cost on noisy images.
-5. When at least one line has two or more glyphs, a line of one glyph that is
-   shorter than `MIN_LONE_HEIGHT` × the median height of those lines is dropped
-   with its glyph (a dot or a punctuation mark).
+5. A text line has two or more glyphs. When there is at least one text line, the
+   lines of one glyph (a dot, a punctuation mark or a marker) are dropped with
+   their glyph ([AD-0019](../decisions/0019-confidence-counts-text-lines.md)).
 6. A line height spans from the top to the bottom of its bounding box.
-   `px = median line height × K`, over all remaining lines, with `K = 1.045`
+   `px = median line height × K`, with `K = 1.045`
    ([AD-0011](../decisions/0011-k-calibration-rule.md)). Font px means the CSS
    em size.
-7. Confidence is `high` when all of these hold
-   ([AD-0019](../decisions/0019-confidence-counts-text-lines.md)); otherwise it
-   is `low`:
-   - at least `MIN_LINES` (3) lines of two or more glyphs;
-   - at least `MIN_GLYPHS` (20) glyphs in those lines;
-   - those glyphs are at least `MIN_TEXT_SHARE` of the glyphs in all remaining
-     lines;
-   - the coefficient of variation of the heights of all remaining lines is below
-     `MAX_CV` (0.35).
+7. Confidence is `high` when all of these hold; otherwise it is `low`:
+   - every line is a text line, and there are at least `MIN_LINES` (3);
+   - they hold at least `MIN_GLYPHS` (20) glyphs;
+   - at least `MIN_GLYPH_SHARE` (0.3) of all components pass the size, aspect
+     and fill filters of step 3 (speckle noise is mostly smaller specks);
+   - the coefficient of variation of the line heights is below `MAX_CV` (0.35).
 
-   With no line, `px` is `null`. The reported `lines` and `glyphs` count all
-   remaining lines and their glyphs.
+   With no line, `px` is `null`. The reported `lines` and `glyphs` count the
+   lines that step 5 keeps and their glyphs.
+
+Known limitation: a small icon, checkbox or box beside or around the text joins
+its line and sets the line height, so the estimate can be too large with high
+confidence ([pixctl#16](https://github.com/driftsys/pixctl/issues/16)).
 
 The threshold values and their justification are in the doc comments of the
 constants in [`src/font.rs`](../../src/font.rs).
@@ -119,9 +122,12 @@ is given.
   Liberation Sans, Noto Sans), so the em size is exact.
 - Load-test images are generated into a temp directory at test time instead of
   committed binaries.
-- `tests/font_accuracy.rs` checks the ±1.5 px acceptance, low confidence on 16
-  noise images and a time limit on 2000 × 2000 noise; `tests/inspect.rs` covers
-  the command, the envelope, blank and transparent images, and mixed valid and
-  failing inputs.
+- `tests/font_accuracy.rs` checks the ±1.5 px acceptance, also with marks beside
+  the text, low confidence on noise and speckle images, and a time limit on an
+  image with 100,000 components. `tests/diagram_corpus.rs` is the accuracy gate:
+  on the diagram corpus, fewer than 2 % of the confident estimates may be wrong
+  by more than 2 px, and at least 250 images must be confident.
+  `tests/inspect.rs` covers the command, the envelope, blank and transparent
+  images, and mixed valid and failing inputs.
 - Unit tests in `src/font.rs` cover the glyph filters and the line grouping on
   synthetic blocks.

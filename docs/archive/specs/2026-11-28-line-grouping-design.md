@@ -59,9 +59,15 @@ justified, and record the before and after corpus totals in the PR.
 
 ## Deviation recorded during implementation
 
-The non-goal "no change to the confidence rules" was broken on purpose. Noise
-with seed 2 at 400 x 300 got high confidence for every height ratio tried,
-because most of its lines held one glyph. `MIN_LINES` and `MIN_GLYPHS` now count
-only lines of two or more glyphs, and those glyphs must be at least
-`MIN_TEXT_SHARE` (0.5) of all components. Without this change, the height ratio
-would have been tuned to one noise image.
+The non-goal "no change to the confidence rules" was broken on purpose. The
+as-built rules are in `docs/design/inspect.md`, AD-0018 and AD-0019. They differ
+from this design in these points:
+
+- The gap and the overlap are compared with the core band of a line, not with
+  the glyph height, and the grouping runs in merge passes.
+- The height filter uses a height-weighted median.
+- Lines of one glyph are dropped when there is a line of two or more.
+- High confidence needs a minimum share of glyph-like components.
+- The unit test `touching_glyphs_share_a_line` was replaced, because it
+  contradicts the overlap rule.
+- Icons and small outlines beside the text still join its line (pixctl#16).

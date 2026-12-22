@@ -84,6 +84,86 @@ fn noise_is_low_confidence() {
 }
 
 #[test]
+fn speckle_is_low_confidence() {
+    // Black pixels on white. At 12 to 22 % they form components of glyph size.
+    for percent in [5, 12, 15, 18, 22, 27, 40] {
+        for (w, h) in [(200, 150), (400, 300)] {
+            for seed in 1..=8 {
+                let mut img = noise(w, h, seed);
+                for p in img.pixels_mut() {
+                    p.0[0] = if u32::from(p.0[0]) * 100 < percent * 256 {
+                        0
+                    } else {
+                        255
+                    };
+                }
+                let est = estimate(&img);
+                assert_eq!(
+                    est.confidence,
+                    Confidence::Low,
+                    "{percent} % {w}x{h} seed {seed}: {est:?}"
+                );
+            }
+        }
+    }
+}
+
+/// `text` at the left of a white image that is `extra` px wider and at least
+/// `min_h` px high, with black rectangles `(x, y, w, h)`, `x` counted from the
+/// right edge of the text.
+fn with_marks(
+    text: &image::GrayImage,
+    extra: u32,
+    min_h: u32,
+    marks: &[(u32, u32, u32, u32)],
+) -> image::GrayImage {
+    let mut img = image::GrayImage::from_pixel(
+        text.width() + extra,
+        text.height().max(min_h),
+        image::Luma([255]),
+    );
+    image::imageops::replace(&mut img, text, 0, 0);
+    for &(x, y, w, h) in marks {
+        let mark = image::GrayImage::from_pixel(w, h, image::Luma([0]));
+        image::imageops::replace(&mut img, &mark, i64::from(text.width() + x), y.into());
+    }
+    img
+}
+
+#[test]
+fn marks_beside_the_text_do_not_change_the_size() {
+    for face in FACES {
+        for em_px in [14.0, 20.0] {
+            let text = render_text(&spec(face, em_px, 3, false));
+            let markers = |size| -> Vec<_> {
+                (0..12)
+                    .map(|i| (90 + i % 2 * 110, 10 + i / 2 * 30, size, size))
+                    .collect()
+            };
+            let dots: Vec<_> = (0..240)
+                .map(|i| (50 + i % 20 * 10, i / 20 * 10, 4, 4))
+                .collect();
+            for (name, marks) in [
+                ("8 px markers", markers(8)),
+                ("24 px markers", markers(24)),
+                ("dot grid", dots),
+            ] {
+                let est = estimate(&with_marks(&text, 300, 200, &marks));
+                let px = est.px.expect("a size is estimated");
+                assert!(
+                    est.confidence == Confidence::Low || (px - em_px).abs() <= 1.5,
+                    "{face:?} {em_px} {name}: {est:?}"
+                );
+            }
+            // Low confidence would hide a wrong size, so the markers must keep
+            // it high.
+            let est = estimate(&with_marks(&text, 300, 200, &markers(8)));
+            assert_eq!(est.confidence, Confidence::High, "{face:?} {em_px}");
+        }
+    }
+}
+
+#[test]
 fn photo_like_is_low_confidence() {
     assert_eq!(
         estimate(&photo_like(400, 300, 1)).confidence,
@@ -129,14 +209,17 @@ fn mixed_line_heights_are_low_confidence() {
 }
 
 #[test]
-fn large_noise_finishes_in_bounded_time() {
-    // 4 million pixels of noise give many glyph-like components. The line
-    // grouping must not take more than a few seconds on them.
-    let img = noise(2000, 2000, 1);
+fn many_separate_lines_finish_in_bounded_time() {
+    // 100,000 marks of 2 x 4 px, too far apart to share a line. Without the
+    // search window, each one is compared with all the earlier ones.
+    let img = image::GrayImage::from_fn(3200, 2500, |x, y| {
+        image::Luma([if x % 16 < 2 && y % 5 < 4 { 0 } else { 255 }])
+    });
     let start = std::time::Instant::now();
     let est = estimate(&img);
     let elapsed = start.elapsed();
-    eprintln!("2000x2000 noise: {elapsed:?}, {est:?}");
+    eprintln!("{elapsed:?}, {est:?}");
+    assert_eq!(est.glyphs, 100_000);
     assert_eq!(est.confidence, Confidence::Low);
     assert!(elapsed.as_secs() < 30, "{elapsed:?}");
 }

@@ -184,9 +184,9 @@ $ pixctl inspect --json wide.png
 }
 ```
 
-- `font.px` is `null` when no text line is found. `font.confidence` is `high` or
-  `low`; a `low` estimate never selects `upscale`. `font.source` is `estimate`,
-  or `override` when `--font-px` is given.
+- `font.px` is `null` when no glyph-like shape is found. `font.confidence` is
+  `high` or `low`; a `low` estimate never selects `upscale`. `font.source` is
+  `estimate`, or `override` when `--font-px` is given.
 - `rule` is one of `icon`, `unchanged`, `upscale`, `too-small` or `oversize`.
   `factor` is the scale factor and `output_width` the width in pixels of the
   fitted image. `oversize` images are not scaled, so their `output_width` is

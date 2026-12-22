@@ -53,12 +53,12 @@ sizes of the corpus; it does not measure each size separately.
 ## Evaluation baseline
 
 The corpus was copied outside the repository before running `just eval`. The
-current evaluator reports the following totals and exits 0. This is a baseline,
-not a new gate.
+current evaluator reports the following totals and exits 0. The test
+`confident_estimates_are_accurate` in `tests/diagram_corpus.rs` is the gate.
 
 ```text
-images: 288 (confident 259, review 29 = 10.1 %)
-error on confident: mean 0.7 px, p95 1.6 px
-confidently wrong (> 2 px): 4 of 259 = 1.5 % (limit 2 %)  PASS
+images: 288 (confident 260, review 28 = 9.7 %)
+error on confident: mean 0.7 px, p95 1.4 px
+confidently wrong (> 2 px): 4 of 260 = 1.5 % (limit 2 %)  PASS
 K interval for ±1.5 px on all labelled images (n = 288): none (no single K fits)
 ```
