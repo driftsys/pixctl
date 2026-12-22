@@ -358,17 +358,19 @@ mod tests {
         (o.status, o.detail)
     }
 
+    /// The result for small text that displays at `px`.
+    fn small(px: &str) -> (Status, String) {
+        (
+            Status::Review,
+            format!("some text is about {px} px < 11 px"),
+        )
+    }
+
     #[test]
     fn small_text_beside_larger_text_is_review() {
         // 7 rows read 9.3 px and 12 rows read 16.0 px.
         let img = rows(200, &[(9, 7), (9, 7), (9, 12), (9, 12), (9, 12), (9, 12)]);
-        assert_eq!(
-            font_check(&img, None),
-            (
-                Status::Review,
-                "some text is about 9.3 px < 11 px".to_string()
-            )
-        );
+        assert_eq!(font_check(&img, None), small("9.3"));
         assert_eq!(font_check(&img, Some(16.0)).0, Status::Pass);
     }
 
@@ -381,13 +383,25 @@ mod tests {
             let (status, detail) = font_check(&img(small, large), None);
             assert_eq!(status, Status::Pass, "{small} of {large}: {detail}");
         }
-        assert_eq!(font_check(&img(7, 11), None).0, Status::Review);
+        assert_eq!(font_check(&img(7, 11), None), small("9.3"));
+    }
+
+    #[test]
+    fn the_limit_of_small_text_is_0_65() {
+        // 13 of 20 rows is 0.65, 17 of 26 is 0.654. The images are wide, so
+        // that the smaller line displays below 11 px.
+        let img = |w, small, large| rows(w, &[(9, small), (9, large), (9, large), (9, large)]);
+        assert_eq!(font_check(&img(1400, 13, 20), None), small("9.9"));
+        assert_eq!(font_check(&img(1800, 17, 26), None).0, Status::Pass);
     }
 
     #[test]
     fn small_text_is_compared_with_the_median_line() {
         // 8 rows are 0.8 of the median, but only 0.57 of the highest line.
         let img = rows(200, &[(9, 8), (9, 10), (9, 10), (9, 10), (9, 14)]);
+        assert_eq!(font_check(&img, None).0, Status::Pass);
+        // The median counts lines, not glyphs: 7 of 10 rows, not 7 of 12.
+        let img = rows(300, &[(9, 7), (9, 10), (9, 10), (28, 12)]);
         assert_eq!(font_check(&img, None).0, Status::Pass);
     }
 
@@ -397,22 +411,25 @@ mod tests {
         // the line at which 5 % is reached.
         let large = (14, 12);
         let img = rows(200, &[(2, 5), (2, 7), large, large, large, large]);
-        assert_eq!(
-            font_check(&img, None),
-            (
-                Status::Review,
-                "some text is about 9.3 px < 11 px".to_string()
-            )
-        );
+        assert_eq!(font_check(&img, None), small("9.3"));
     }
 
     #[test]
     fn small_text_in_a_framed_image_is_review() {
-        let inner = rows(200, &[(9, 7), (9, 12), (9, 12), (9, 12)]);
-        let mut img = ring(inner.width() + 2 * BAND, inner.height() + 2 * BAND);
-        imageops::replace(&mut img, &inner, i64::from(BAND), i64::from(BAND));
-        assert!(is_framed(&img));
-        assert_eq!(font_check(&img, None).0, Status::Review);
+        let framed = |inner: &RgbaImage| {
+            let mut img = ring(inner.width() + 2 * BAND, inner.height() + 2 * BAND);
+            imageops::replace(&mut img, inner, i64::from(BAND), i64::from(BAND));
+            assert!(is_framed(&img));
+            img
+        };
+        // White text on a black area that is less than half of the image: only
+        // the estimate inside the frame reads the text.
+        let mut inner = rows(64, &[(6, 7), (6, 12), (6, 12), (6, 12)]);
+        imageops::invert(&mut inner);
+        assert_eq!(font_check(&framed(&inner), None), small("9.3"));
+        // The full width of 894 px sets the displayed size, not the inner 860.
+        let inner = rows(860, &[(9, 9), (9, 14), (9, 14), (9, 14)]);
+        assert_eq!(font_check(&framed(&inner), None), small("10.7"));
     }
 
     #[test]
