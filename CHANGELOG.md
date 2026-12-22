@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.1.2] (2026-12-22)
+
+### Bug Fixes
+
+- **check:** review images whose smaller text is below 11 px ([#20])
+  ([48b2234]), closes [#19]
+- **inspect:** group glyphs into text lines by region ([#17]) ([efce16d]), refs
+  [#9], [#16]
+- **inspect:** stop the EMF/WMF converter on Ctrl-C ([#15]) ([cc5729e]), closes
+  [#12]
+
+### Documentation
+
+- **inspect:** record why short and mixed text stay uncertain ([#18])
+  ([0420386]), closes [#16]
+
+### Features
+
+- **inspect:** just eval — private font-estimate evaluation ([#13])
+  ([ea546ec])
+
+[0.1.2]: https://github.com/driftsys/pixctl/compare/v0.1.1...v0.1.2
+[48b2234]: https://github.com/driftsys/pixctl/commit/48b2234
+[#20]: https://github.com/driftsys/pixctl/issues/20
+[#19]: https://github.com/driftsys/pixctl/issues/19
+[efce16d]: https://github.com/driftsys/pixctl/commit/efce16d
+[#17]: https://github.com/driftsys/pixctl/issues/17
+[#9]: https://github.com/driftsys/pixctl/issues/9
+[#16]: https://github.com/driftsys/pixctl/issues/16
+[cc5729e]: https://github.com/driftsys/pixctl/commit/cc5729e
+[#15]: https://github.com/driftsys/pixctl/issues/15
+[#12]: https://github.com/driftsys/pixctl/issues/12
+[0420386]: https://github.com/driftsys/pixctl/commit/0420386
+[#18]: https://github.com/driftsys/pixctl/issues/18
+[ea546ec]: https://github.com/driftsys/pixctl/commit/ea546ec
+[#13]: https://github.com/driftsys/pixctl/issues/13
+
 ## [0.1.1] (2026-11-23)
 
 ### Features
