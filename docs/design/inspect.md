@@ -78,7 +78,7 @@ parses the arguments, calls the commands. `check` and `fit` are in
      and fill filters of step 3 (speckle noise is mostly smaller specks);
    - the coefficient of variation of the ascents is below `MAX_CV` (0.35).
 
-   Short text and strongly mixed text sizes therefore get `low`
+   Short text, and mixed text sizes that reach `MAX_CV`, therefore get `low`
    ([AD-0020](../decisions/0020-keep-the-confidence-minimums.md)).
 
    With no line, `px` is `null`. The reported `lines` and `glyphs` count the

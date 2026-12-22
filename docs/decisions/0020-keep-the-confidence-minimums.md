@@ -4,8 +4,8 @@
 
 High confidence needs at least 3 text lines, 20 glyphs and similar line heights
 ([design/inspect.md](../design/inspect.md)). Images with less text, or with text
-sizes that differ so much that the variation reaches `MAX_CV` (0.35), get low
-confidence, so `check` asks for a review.
+sizes that bring the variation of the line heights to `MAX_CV` (0.35) or more,
+get low confidence, so `check` asks for a review.
 [pixctl#16](https://github.com/driftsys/pixctl/issues/16) proposed to accept
 both.
 
@@ -40,16 +40,17 @@ is wrong when the error is more than 2 px. Three of them:
 
 ## Decision
 
-Keep `MIN_LINES`, `MIN_GLYPHS` and `MAX_CV` as they are. Short text and strongly
-mixed text sizes keep low confidence.
+Keep `MIN_LINES`, `MIN_GLYPHS` and `MAX_CV` as they are. Short text, and mixed
+text sizes with a variation of `MAX_CV` or more, keep low confidence.
 
 ## Consequences
 
 - `check` returns REVIEW for these images. `--font-px` gives the size when it is
   known.
 - One median size does not describe an image with several text sizes, so a
-  review is the safe result there. Sizes that differ less still get high
-  confidence: 2 lines of 9 px above 4 lines of 16 px read 16 px, and `check`
-  passes them ([pixctl#19](https://github.com/driftsys/pixctl/issues/19)).
+  review is the safe result there. Mixed sizes with a lower variation still get
+  high confidence, for example when most lines have the same size: 2 lines of 9
+  px above 4 lines of 16 px read 16 px, and `check` passes them
+  ([pixctl#19](https://github.com/driftsys/pixctl/issues/19)).
 
 Satisfies: [AD-0001](0001-font-estimate-heuristic.md)
