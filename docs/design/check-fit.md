@@ -48,7 +48,9 @@ the number in the version string to `CONTRACT_VERSION`.
    must be the frame colour, and the band up to `PADDING + FRAME` must be white.
    The image must be at least `2 × (PADDING + FRAME) + 1` px on each side.
 3. When framed, the font estimate runs on the crop inset by `PADDING + FRAME`.
-   The displayed font uses the full image width.
+   The displayed font uses the full image width. When it passes but `small_px`
+   of the estimate displays below 11 px, the result is `REVIEW`
+   ([AD-0021](../decisions/0021-small-text-is-a-review.md)).
 4. The checks of one image become one `ImageResult` with the image status (the
    worst of its checks) and a `checks` array. The JSON `path` is written
    lossily, as in `inspect`.

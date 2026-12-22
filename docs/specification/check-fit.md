@@ -32,7 +32,10 @@ A docs author, or CI, can turn a raster image into a display-correct PNG or WebP
   - `width`: pass when the width is at most 800 px.
   - `min-font-size`: the displayed font is `font × min(1, 800 ÷ width)`. Pass
     when it is at least 11 px, fail when it is below. The result is `REVIEW`
-    when the estimate has low confidence and no `--font-px` is given.
+    when no `--font-px` is given and the estimate has low confidence, or when
+    the font passes but smaller text displays below 11 px: lines at most 0.7
+    times as high as the median line, with at least 5 % of the glyphs
+    ([AD-0021](../decisions/0021-small-text-is-a-review.md)).
   - `opaque`: fail when any pixel has alpha below 255.
   - `framed`: pass when the outer 1 px ring is exactly `#d0d7de` and the next 16
     px ring is exactly `#ffffff`. An image with a side below 35 px is never

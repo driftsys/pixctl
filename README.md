@@ -281,8 +281,10 @@ image, in this order:
 
 - `width`: passes when the image is at most 800 px wide.
 - `min-font-size`: the displayed font size is the estimated font size times
-  `min(1, 800 / width)`. It passes when the result is at least 11 px. When the
-  image is framed, the estimate uses the content inside the frame.
+  `min(1, 800 / width)`. It passes when the result is at least 11 px. The result
+  is REVIEW when the estimate has low confidence, or when clearly smaller text,
+  with at least 5 % of the characters, displays below 11 px. When the image is
+  framed, the estimate uses the content inside the frame.
 - `opaque`: fails when any pixel has an alpha value below 255.
 - `framed`: passes when the outer 1 px ring is exactly `#d0d7de` and the 16 px
   band inside it is exactly white. An image with a side below 35 px is never

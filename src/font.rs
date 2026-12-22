@@ -46,6 +46,22 @@ pub const MIN_GLYPH_SHARE: f32 = 0.3;
 /// Coefficient of variation of the line ascents that a high-confidence
 /// estimate must stay below.
 pub const MAX_CV: f32 = 0.35;
+/// Largest ascent of a line of small text, as a multiple of the median ascent.
+/// A line without capitals, ascenders and digits is about 0.73 as high as the
+/// other lines of the same size, so it is not small text.
+///
+/// Measured on 126 rendered images that mix a size below 11 px with a larger
+/// one and passed the size check, and on 223 images without small text:
+///
+/// | value | small text found | wrongly reported |
+/// |-------|------------------|------------------|
+/// | 0.6   | 66               | 0                |
+/// | 0.7   | 95               | 0                |
+/// | 0.75  | 103              | 0                |
+/// | 0.8   | 115              | 15               |
+pub const MAX_SMALL_RATIO: f32 = 0.7;
+/// Smallest share of the glyphs, in percent, that small text must hold.
+pub const MIN_SMALL_PERCENT: usize = 5;
 /// Smallest fill of a glyph-like component: component pixels divided by the
 /// pixels of its bounding box. A box outline is a thin ring. For a 1 px line
 /// its fill is (2w + 2h - 4) / (w * h): 0.265 for 14 x 14 and 0.19 for
@@ -134,6 +150,10 @@ pub struct FontEstimate {
     pub lines: usize,
     /// Number of glyphs in those lines.
     pub glyphs: usize,
+    /// Size of the text that is clearly smaller than `px`, when it holds at
+    /// least `MIN_SMALL_PERCENT` of the glyphs. That share of the glyphs is in
+    /// lines of this size or smaller.
+    pub small_px: Option<f32>,
 }
 
 /// Bounding box of a glyph-like component: first and last column and row,
@@ -164,6 +184,7 @@ pub fn estimate(img: &GrayImage) -> FontEstimate {
             confidence: Confidence::Low,
             lines: 0,
             glyphs: 0,
+            small_px: None,
         };
     };
     let confident = lines.iter().all(|l| l.glyphs >= 2)
@@ -180,7 +201,22 @@ pub fn estimate(img: &GrayImage) -> FontEstimate {
         },
         lines: lines.len(),
         glyphs: glyph_count,
+        small_px: small_ascent(&lines, glyph_count)
+            .filter(|&a| a <= MAX_SMALL_RATIO * median)
+            .map(|a| a * K),
     }
+}
+
+/// The ascent at which the lines, from the smallest up, hold
+/// `MIN_SMALL_PERCENT` of the glyphs.
+fn small_ascent(lines: &[Line], glyph_count: usize) -> Option<f32> {
+    let mut sizes: Vec<_> = lines.iter().map(|l| (l.ascent(), l.glyphs)).collect();
+    sizes.sort_unstable();
+    let mut sum = 0;
+    sizes.into_iter().find_map(|(ascent, glyphs)| {
+        sum += glyphs;
+        (sum * 100 >= glyph_count * MIN_SMALL_PERCENT).then_some(ascent as f32)
+    })
 }
 
 /// Glyph-like components of an image.

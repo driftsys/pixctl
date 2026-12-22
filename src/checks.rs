@@ -96,8 +96,8 @@ fn opaque(rgba: &RgbaImage) -> Outcome {
 
 fn min_font_size(rgba: &RgbaImage, font_px: Option<f32>, framed: bool) -> Outcome {
     let name = "min-font-size";
-    let px = match font_px {
-        Some(px) => Some(px),
+    let (px, small_px) = match font_px {
+        Some(px) => (Some(px), None),
         None => {
             // A frame is not text, so the estimate looks inside it.
             let est = if framed {
@@ -113,7 +113,7 @@ fn min_font_size(rgba: &RgbaImage, font_px: Option<f32>, framed: bool) -> Outcom
             } else {
                 font::estimate(&flatten_to_gray(rgba))
             };
-            font::usable_px(est.px, est.confidence)
+            (font::usable_px(est.px, est.confidence), est.small_px)
         }
     };
     let Some(px) = px else {
@@ -123,8 +123,19 @@ fn min_font_size(rgba: &RgbaImage, font_px: Option<f32>, framed: bool) -> Outcom
             detail: "font size estimate has low confidence".to_string(),
         };
     };
-    let displayed = px * (COLUMN as f32 / rgba.width() as f32).min(1.0);
-    let (status, op) = if displayed >= MIN_FONT_PX as f32 {
+    let scale = (COLUMN as f32 / rgba.width() as f32).min(1.0);
+    let displayed = px * scale;
+    let limit = MIN_FONT_PX as f32;
+    if let Some(small) = small_px.map(|s| s * scale) {
+        if displayed >= limit && small < limit {
+            return Outcome {
+                name,
+                status: Status::Review,
+                detail: format!("some text is about {small:.1} px < {MIN_FONT_PX} px"),
+            };
+        }
+    }
+    let (status, op) = if displayed >= limit {
         (Status::Pass, ">=")
     } else {
         (Status::Fail, "<")
@@ -323,6 +334,73 @@ mod tests {
         assert_eq!(est.confidence, Confidence::Low);
         let o = find(&run_all(&img, None), "min-font-size");
         assert_eq!(o.status, Status::Review);
+    }
+
+    /// Black blocks, 6 px wide, on a white image `w` px wide. Each row is
+    /// (blocks, height in px).
+    fn rows(w: u32, rows: &[(u32, u32)]) -> RgbaImage {
+        let mut img = white(w, 8 + 40 * rows.len() as u32);
+        for (row, &(blocks, h)) in rows.iter().enumerate() {
+            for col in 0..blocks {
+                for y in 0..h {
+                    for x in 0..6 {
+                        let (px, py) = (4 + col * 10 + x, 4 + row as u32 * 40 + y);
+                        img.put_pixel(px, py, Rgba([0, 0, 0, 255]));
+                    }
+                }
+            }
+        }
+        img
+    }
+
+    fn font_check(img: &RgbaImage, font_px: Option<f32>) -> (Status, String) {
+        let o = find(&run_all(img, font_px), "min-font-size");
+        (o.status, o.detail)
+    }
+
+    #[test]
+    fn small_text_beside_larger_text_is_review() {
+        // 7 rows read 9.3 px and 12 rows read 16.0 px.
+        let img = rows(200, &[(9, 7), (9, 7), (9, 12), (9, 12), (9, 12), (9, 12)]);
+        assert_eq!(
+            font_check(&img, None),
+            (
+                Status::Review,
+                "some text is about 9.3 px < 11 px".to_string()
+            )
+        );
+        assert_eq!(font_check(&img, Some(16.0)).0, Status::Pass);
+    }
+
+    #[test]
+    fn small_text_is_at_most_0_7_of_the_median_height() {
+        // A line of lowercase letters without ascenders is about 0.73 as high
+        // as the other lines, so 8 of 11 rows is not small text.
+        let img = |small, large| rows(200, &[(9, small), (9, large), (9, large), (9, large)]);
+        assert_eq!(font_check(&img(7, 10), None).0, Status::Review);
+        assert_eq!(font_check(&img(8, 11), None).0, Status::Pass);
+    }
+
+    #[test]
+    fn small_text_needs_5_percent_of_the_glyphs() {
+        // 2 of 40 glyphs is 5 %, 2 of 41 is less.
+        let img = |last| rows(200, &[(2, 7), (13, 12), (13, 12), (last, 12)]);
+        assert_eq!(font_check(&img(12), None).0, Status::Review);
+        assert_eq!(font_check(&img(13), None).0, Status::Pass);
+    }
+
+    #[test]
+    fn small_text_is_compared_at_the_displayed_size() {
+        // 9 rows read 12.0 px. At 1000 px wide they display at 9.6 px.
+        let lines = [(9, 9), (9, 14), (9, 14), (9, 14)];
+        assert_eq!(font_check(&rows(800, &lines), None).0, Status::Pass);
+        assert_eq!(font_check(&rows(1000, &lines), None).0, Status::Review);
+    }
+
+    #[test]
+    fn a_failing_main_size_stays_a_failure() {
+        let img = rows(200, &[(9, 5), (9, 8), (9, 8), (9, 8)]);
+        assert_eq!(font_check(&img, None).0, Status::Fail);
     }
 
     #[test]
