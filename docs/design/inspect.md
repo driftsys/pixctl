@@ -31,8 +31,8 @@ parses the arguments, calls the commands. `check` and `fit` are in
   decoded gives `read_failed`. Errors carry the path ([output.md](output.md)).
 - `load::flatten_to_gray(&RgbaImage) -> GrayImage` composites onto white and
   converts to greyscale.
-- `font::estimate` returns `px: Option<f32>`, `confidence: High | Low`, and the
-  `lines` and `glyphs` counts.
+- `font::estimate` returns `px: Option<f32>`, `confidence: High | Low`, the
+  `lines` and `glyphs` counts, and `small_px: Option<f32>`.
 - `rule::plan` returns `Plan { rule, factor, output_width }`. `None` as the font
   never produces an upscale.
 - `inspect::run(images, json, font_px, out, err) -> i32`.
@@ -82,8 +82,9 @@ parses the arguments, calls the commands. `check` and `fit` are in
    ([AD-0020](../decisions/0020-keep-the-confidence-minimums.md)).
 
    `small_px` is the size of clearly smaller text: with the lines sorted by
-   ascent, the ascent at which they hold `MIN_SMALL_PERCENT` (5) of the glyphs,
-   when it is at most `MAX_SMALL_RATIO` (0.7) × the median. Only `check` uses it
+   ascent, it is `K` × the ascent at which they hold `MIN_SMALL_PERCENT` (5) of
+   the glyphs. It is set only when that ascent is at most `MAX_SMALL_RATIO`
+   (0.65) × the median ascent. Only `check` uses it
    ([AD-0021](../decisions/0021-small-text-is-a-review.md)).
 
    With no line, `px` is `null`. The reported `lines` and `glyphs` count the
@@ -93,9 +94,10 @@ Known limitations:
 
 - The estimate is one median size. When the text sizes differ and the variation
   stays below `MAX_CV`, smaller text can be below the limit while the result is
-  confident. `check` then returns `REVIEW`
-  ([AD-0021](../decisions/0021-small-text-is-a-review.md)), but `inspect` and
-  `fit` use the median size only.
+  confident. `check` returns `REVIEW` when the smaller text is at most 0.65
+  times as high as the median and holds at least 5 % of the glyphs
+  ([AD-0021](../decisions/0021-small-text-is-a-review.md)). Other smaller text
+  passes, and `inspect` and `fit` use the median size only.
 - A small icon, checkbox or box beside the text joins its line. When it is
   taller than the letters, the estimate can be too large
   ([pixctl#16](https://github.com/driftsys/pixctl/issues/16)).

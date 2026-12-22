@@ -373,12 +373,46 @@ mod tests {
     }
 
     #[test]
-    fn small_text_is_at_most_0_7_of_the_median_height() {
-        // A line of lowercase letters without ascenders is about 0.73 as high
-        // as the other lines, so 8 of 11 rows is not small text.
+    fn a_line_of_lowercase_letters_is_not_small_text() {
+        // Rows of a line without ascenders, and of the other lines, for text
+        // of one size.
         let img = |small, large| rows(200, &[(9, small), (9, large), (9, large), (9, large)]);
-        assert_eq!(font_check(&img(7, 10), None).0, Status::Review);
-        assert_eq!(font_check(&img(8, 11), None).0, Status::Pass);
+        for (small, large) in [(6, 9), (7, 10), (8, 11), (8, 12)] {
+            let (status, detail) = font_check(&img(small, large), None);
+            assert_eq!(status, Status::Pass, "{small} of {large}: {detail}");
+        }
+        assert_eq!(font_check(&img(7, 11), None).0, Status::Review);
+    }
+
+    #[test]
+    fn small_text_is_compared_with_the_median_line() {
+        // 8 rows are 0.8 of the median, but only 0.57 of the highest line.
+        let img = rows(200, &[(9, 8), (9, 10), (9, 10), (9, 10), (9, 14)]);
+        assert_eq!(font_check(&img, None).0, Status::Pass);
+    }
+
+    #[test]
+    fn the_glyphs_of_all_small_lines_count_together() {
+        // 2 of 60 glyphs are below 5 %, 4 of 60 are not. The size is that of
+        // the line at which 5 % is reached.
+        let large = (14, 12);
+        let img = rows(200, &[(2, 5), (2, 7), large, large, large, large]);
+        assert_eq!(
+            font_check(&img, None),
+            (
+                Status::Review,
+                "some text is about 9.3 px < 11 px".to_string()
+            )
+        );
+    }
+
+    #[test]
+    fn small_text_in_a_framed_image_is_review() {
+        let inner = rows(200, &[(9, 7), (9, 12), (9, 12), (9, 12)]);
+        let mut img = ring(inner.width() + 2 * BAND, inner.height() + 2 * BAND);
+        imageops::replace(&mut img, &inner, i64::from(BAND), i64::from(BAND));
+        assert!(is_framed(&img));
+        assert_eq!(font_check(&img, None).0, Status::Review);
     }
 
     #[test]

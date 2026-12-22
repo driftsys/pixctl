@@ -223,6 +223,22 @@ mod tests {
     }
 
     #[test]
+    fn smaller_text_does_not_change_the_rule() {
+        // 2 lines of 7 rows (9.3 px) above 4 lines of 12 rows (16.0 px).
+        let img = image::GrayImage::from_fn(100, 190, |x, y| {
+            let (row, h) = (y / 30, if y / 30 < 2 { 7 } else { 12 });
+            let black = row < 6 && y % 30 < h && x < 90 && x % 10 < 6;
+            image::Luma([if black { 0 } else { 255 }])
+        });
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = dir.path().join("a.png");
+        img.save(&path).unwrap();
+        let report = inspect(&path, None).unwrap();
+        assert_eq!(report.font.px, Some(12.0 * font::K));
+        assert_eq!(report.rule, rule::Rule::Unchanged);
+    }
+
+    #[test]
     fn output_write_failure_exits_2() {
         let mut err = Vec::new();
         assert_eq!(run(&[], true, None, &mut Broken, &mut err), 2);

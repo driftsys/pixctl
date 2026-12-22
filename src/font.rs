@@ -48,18 +48,21 @@ pub const MIN_GLYPH_SHARE: f32 = 0.3;
 pub const MAX_CV: f32 = 0.35;
 /// Largest ascent of a line of small text, as a multiple of the median ascent.
 /// A line without capitals, ascenders and digits is about 0.73 as high as the
-/// other lines of the same size, so it is not small text.
+/// other lines of the same size. In whole pixel rows that can be 6 of 9, 7 of
+/// 10 or 8 of 12, so the limit is below 0.66.
 ///
-/// Measured on 126 rendered images that mix a size below 11 px with a larger
-/// one and passed the size check, and on 223 images without small text:
+/// Measured on rendered images that pass on their median size: 125 that mix a
+/// size below 11 px with a larger one, and 766 with one size of 11 to 24 px
+/// and one to three lines of lowercase letters without ascenders:
 ///
-/// | value | small text found | wrongly reported |
-/// |-------|------------------|------------------|
-/// | 0.6   | 66               | 0                |
-/// | 0.7   | 95               | 0                |
-/// | 0.75  | 103              | 0                |
-/// | 0.8   | 115              | 15               |
-pub const MAX_SMALL_RATIO: f32 = 0.7;
+/// | value | small text found | one size, wrongly reported |
+/// |-------|------------------|----------------------------|
+/// | 0.6   | 65               | 0                          |
+/// | 0.65  | 76               | 0                          |
+/// | 0.7   | 94               | 25                         |
+/// | 0.75  | 102              | 56                         |
+/// | 0.8   | 114              | 148                        |
+pub const MAX_SMALL_RATIO: f32 = 0.65;
 /// Smallest share of the glyphs, in percent, that small text must hold.
 pub const MIN_SMALL_PERCENT: usize = 5;
 /// Smallest fill of a glyph-like component: component pixels divided by the
