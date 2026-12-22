@@ -58,8 +58,8 @@ pub const MIN_FILL: f32 = 0.15;
 /// Largest glyph height as a multiple of the height-weighted median glyph
 /// height: the height at which the glyphs up to it make up half of the summed
 /// heights. A component taller than this is a bar, a frame or a merged shape.
-/// The weight keeps many small marks, such as a dot grid, from setting a limit
-/// that removes the text.
+/// The weight keeps small marks from setting a limit that removes the text, as
+/// long as their summed heights are below those of the text.
 ///
 /// Measured on the diagram corpus (288 images) and on 72 images of text beside
 /// a grid of 4 x 4 px dots:
@@ -97,7 +97,7 @@ pub const MIN_OVERLAP: f32 = 0.5;
 /// |-------|-----------|-------------------|---------------|
 /// | 2.0   | 260       | 2                 | `wide_word_gap_is_one_line` |
 /// | 3.0   | 261       | 2                 | none |
-/// | 4.0   | 261       | 2                 | `gap_above_the_limit_is_two_lines`, `marks_beside_the_text_do_not_change_the_size` |
+/// | 4.0   | 261       | 2                 | `gap_above_the_limit_is_two_lines`, `marks_beside_the_text_do_not_change_the_size`, `many_separate_lines_finish_in_bounded_time` |
 ///
 /// 2.0 splits a line at a wide word gap. 4.0 joins marks to text
 /// that is far away.
@@ -262,8 +262,8 @@ fn weighted_median_height(glyphs: &[Glyph]) -> Option<u32> {
     })
 }
 
-/// A text line under construction: its bounding box, its glyph count and its
-/// core band. The core band runs from the mean top row to the mean bottom row
+/// A text line under construction: its bounding box, its glyph count, the
+/// bottom rows of its glyphs and its core band. The core band runs from the mean top row to the mean bottom row
 /// of its glyphs. The box grows with every ascender or descender and with
 /// every glyph that sits a little lower than the previous one, so the grouping
 /// compares glyphs with the core band and not with the box.
@@ -607,6 +607,68 @@ mod tests {
             .map(|i| (4 + i % 4 * 10, 4 + i / 4 * 25, 6, 10 + i % 2 * 4))
             .collect();
         assert_eq!(estimate(&boxes(60, 90, &rects)).px, Some(10.0 * K));
+    }
+
+    #[test]
+    fn marks_at_the_top_do_not_lift_the_baseline() {
+        // 5 glyphs of 10 px and 2 marks of 4 px at their top, such as quotes.
+        let rects: Vec<_> = (0..21)
+            .map(|i| {
+                let h = if i % 7 < 5 { 10 } else { 4 };
+                (4 + i % 7 * 10, 4 + i / 7 * 25, 4, h)
+            })
+            .collect();
+        assert_eq!(estimate(&boxes(90, 90, &rects)).px, Some(10.0 * K));
+    }
+
+    #[test]
+    fn merged_lines_keep_the_bottom_of_each_glyph() {
+        // The first and the last glyph form one line, the three others a
+        // second one that merges with it. The bottoms are 13, 21, 23, 23 and
+        // 27, so the ascent is 23 - 10 + 1.
+        let est = estimate(&boxes(
+            50,
+            40,
+            &[
+                (2, 10, 6, 4),
+                (10, 14, 6, 14),
+                (18, 14, 6, 10),
+                (26, 14, 6, 10),
+                (34, 12, 6, 10),
+            ],
+        ));
+        assert_eq!((est.glyphs, est.lines), (5, 1));
+        assert_eq!(est.px, Some(14.0 * K));
+    }
+
+    #[test]
+    fn the_variation_is_that_of_the_ascents() {
+        // 4 lines of 10 px glyphs. One glyph of every other line reaches 14 px
+        // below the baseline, so the line boxes are 10 and 24 px high, a
+        // variation of 0.41.
+        let rects: Vec<_> = (0..28)
+            .map(|i| {
+                let h = if i % 14 == 0 { 24 } else { 10 };
+                (4 + i % 7 * 10, 4 + i / 7 * 35, 6, h)
+            })
+            .collect();
+        let est = estimate(&boxes(90, 160, &rects));
+        assert_eq!((est.glyphs, est.lines), (28, 4));
+        assert_eq!(est.confidence, Confidence::High);
+    }
+
+    #[test]
+    fn the_glyph_share_is_taken_before_the_height_filter() {
+        // 21 glyphs, 5 tall bars that the height filter drops and 60 specks:
+        // 26 of 86 components is 0.302, but 21 of 86 is 0.244.
+        let mut rects: Vec<_> = (0..21)
+            .map(|i| (4 + i % 7 * 10, 4 + i / 7 * 20, 6, 10))
+            .collect();
+        rects.extend((0..5).map(|i| (120 + i * 20, 40, 10, 30)));
+        rects.extend((0..60).map(|i| (120 + i % 15 * 5, 4 + i / 15 * 5, 2, 2)));
+        let est = estimate(&boxes(240, 80, &rects));
+        assert_eq!(est.glyphs, 21);
+        assert_eq!(est.confidence, Confidence::High);
     }
 
     #[test]

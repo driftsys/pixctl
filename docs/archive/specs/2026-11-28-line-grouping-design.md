@@ -74,3 +74,7 @@ from this design in these points:
 - The non-goal "no change to `K`" was also broken. Separate lines without
   descenders read too small, so the measured height is now the ascent and `K` is
   1.332 (AD-0011).
+- The non-goal "no accuracy gate yet" was broken: `tests/diagram_corpus.rs` has
+  the gate.
+- The tolerance of the enlarged fixture in `tests/font_accuracy.rs` went from
+  1.5 px to 2.25 px (AD-0011).

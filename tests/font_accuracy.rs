@@ -145,25 +145,22 @@ fn marks_beside_the_text_do_not_change_the_size() {
                     .map(|i| (90 + i % 2 * 110, 10 + i / 2 * 30, size, size))
                     .collect()
             };
-            let dots: Vec<_> = (0..240)
-                .map(|i| (50 + i % 20 * 10, i / 20 * 10, 4, 4))
+            // More dots than letters, but with a smaller summed height.
+            let dots: Vec<_> = (0..150)
+                .map(|i| (50 + i % 15 * 17, i / 15 * 20, 4, 4))
                 .collect();
             for (name, marks) in [
                 ("8 px markers", markers(8)),
                 ("24 px markers", markers(24)),
                 ("dot grid", dots),
             ] {
-                let est = estimate(&with_marks(&text, 300, 200, &marks));
+                let est = estimate(&with_marks(&text, 320, 200, &marks));
                 let px = est.px.expect("a size is estimated");
                 assert!(
-                    est.confidence == Confidence::Low || (px - em_px).abs() <= 1.5,
+                    est.confidence == Confidence::High && (px - em_px).abs() <= 1.5,
                     "{face:?} {em_px} {name}: {est:?}"
                 );
             }
-            // Low confidence would hide a wrong size, so the markers must keep
-            // it high.
-            let est = estimate(&with_marks(&text, 300, 200, &markers(8)));
-            assert_eq!(est.confidence, Confidence::High, "{face:?} {em_px}");
         }
     }
 }

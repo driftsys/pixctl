@@ -2,7 +2,7 @@
 
 ## Context
 
-The estimate is the median height of the text lines. Box borders and
+The estimate is a median height measured on the text lines. Box borders and
 neighbouring text lines were merged into one line, which caused large errors
 with high confidence and many low-confidence results on diagrams.
 
@@ -22,7 +22,8 @@ by vertical overlap with the core band of a line and by horizontal gap. No
 threshold is tuned to one corpus image.
 
 The median height is weighted by the glyph heights. With a plain median, a grid
-of small dots beside the text removed the text itself.
+of small dots beside the text removed the text itself. A grid whose summed dot
+heights exceed those of the text still does.
 
 ## Consequences
 

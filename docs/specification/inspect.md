@@ -56,8 +56,8 @@ Implemented in milestone M1. Decisions:
 ## Estimator accuracy
 
 - On the generated fixtures at 11 px and above, the estimate is within ±1.5 px
-  of the em size.
-- On noise and blank images, the estimate has low confidence.
+  of the em size. On an enlarged fixture, the tolerance grows with the scale.
+- On noise, speckle and blank images, the estimate has low confidence.
 
 ## Terminology
 

@@ -48,8 +48,8 @@ parses the arguments, calls the commands. `check` and `fit` are in
    fill (area ÷ bounding-box area) is at least `MIN_FILL`. The fill filter
    removes large thin outlines; small ones pass it. Then every component taller
    than `MAX_HEIGHT_RATIO` × the median height of the remaining ones is dropped.
-   This median weights each glyph by its height, so many small marks do not set
-   it.
+   This median weights each glyph by its height, so small marks do not set it
+   while their summed heights are below those of the text.
 4. Glyphs are grouped into text lines
    ([AD-0018](../decisions/0018-line-grouping-filter-then-region.md)). A line
    has a bounding box and a core band, which runs from the mean top row to the
@@ -67,10 +67,10 @@ parses the arguments, calls the commands. `check` and `fit` are in
    lines of one glyph (a dot, a punctuation mark or a marker) are dropped with
    their glyph ([AD-0019](../decisions/0019-confidence-counts-text-lines.md)).
 6. The ascent of a line spans from its baseline (the lower median of the bottom
-   rows of its glyphs) to its highest glyph top, so descenders do not count.
-   `px = median ascent × K`, with `K = 1.332`
-   ([AD-0011](../decisions/0011-k-calibration-rule.md)). Font px means the CSS
-   em size.
+   rows of its glyphs) to its highest glyph top, so descenders do not count
+   while at most half of the glyphs have one. `px = median ascent × K`, with
+   `K = 1.332` ([AD-0011](../decisions/0011-k-calibration-rule.md)). Font px
+   means the CSS em size.
 7. Confidence is `high` when all of these hold; otherwise it is `low`:
    - every line is a text line, and there are at least `MIN_LINES` (3);
    - they hold at least `MIN_GLYPHS` (20) glyphs;
@@ -86,6 +86,11 @@ Known limitations:
 - A small icon, checkbox or box beside the text joins its line. When it is
   taller than the letters, the estimate can be too large
   ([pixctl#16](https://github.com/driftsys/pixctl/issues/16)).
+- A dense dot grid beside the text can give lines of dots that outnumber the
+  text lines, so the estimate is the size of the dots
+  ([pixctl#16](https://github.com/driftsys/pixctl/issues/16)).
+- Text without capitals, ascenders and digits on most lines reads 20 to 28 % too
+  small.
 - Chinese and Japanese text, and strongly reduced text whose letters merge, read
   too large. Fonts with short ascenders read too small
   ([AD-0011](../decisions/0011-k-calibration-rule.md)).
@@ -128,12 +133,12 @@ is given.
   Liberation Sans, Noto Sans), so the em size is exact.
 - Load-test images are generated into a temp directory at test time instead of
   committed binaries.
-- `tests/font_accuracy.rs` checks the ±1.5 px acceptance, also with marks beside
-  the text, low confidence on noise and speckle images, and a time limit on an
-  image with 100,000 components. `tests/diagram_corpus.rs` is the accuracy gate:
-  on the diagram corpus, fewer than 2 % of the confident estimates may be wrong
-  by more than 2 px, and at least 250 images must be confident.
-  `tests/inspect.rs` covers the command, the envelope, blank and transparent
-  images, and mixed valid and failing inputs.
+- `tests/font_accuracy.rs` checks the ±1.5 px acceptance (scaled for the
+  enlarged fixture), also with marks beside the text, low confidence on noise
+  and speckle images, and a time limit on an image with 100,000 components.
+  `tests/diagram_corpus.rs` is the accuracy gate: on the diagram corpus, fewer
+  than 2 % of the confident estimates may be wrong by more than 2 px, and at
+  least 250 images must be confident. `tests/inspect.rs` covers the command, the
+  envelope, blank and transparent images, and mixed valid and failing inputs.
 - Unit tests in `src/font.rs` cover the glyph filters and the line grouping on
   synthetic blocks.

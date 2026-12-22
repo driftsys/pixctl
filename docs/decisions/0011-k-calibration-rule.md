@@ -49,7 +49,14 @@ is kept in the `K` doc comment in [`src/font.rs`](../../src/font.rs).
 - One pixel row is 1.332 px. Text of exactly 11 px measures 8 to 9 rows, so it
   can pass or fail the 11 px limit.
 - `K` assumes a font whose ascenders are about 0.75 em high. Fonts with shorter
-  ascenders, such as Courier New or Calibri, read up to 18 % small.
+  ascenders, such as Courier New or Calibri, read too small: Courier New by up
+  to about 24 %.
+- A line with no capital, ascender or digit has only its x-height above the
+  baseline. When most lines are like that, the text reads 20 to 28 % small. The
+  line box read such text 37 to 43 % small.
+- One pixel row of a 14 px text becomes 1.5 rows when the image is enlarged by
+  1.5, so the accuracy test allows ±2.25 px for that image. It reads 22.6 px for
+  21 px (21.9 px with the line box).
 - Chinese and Japanese text reads too large, because its glyphs fill the em.
 - In strongly reduced images, letters can merge into one component. Such text of
   about 6 to 8 px can read 2 to 3 px too large.
