@@ -52,7 +52,6 @@ text sizes with a variation of `MAX_CV` or more, keep low confidence.
   high confidence, for example when most lines have the same size: 2 lines of 9
   px above 4 lines of 16 px read 16 px.
   [AD-0021](0021-small-text-is-a-review.md) makes `check` return REVIEW for a
-  part of them, when the smaller text is clearly smaller and displays below 11
-  px.
+  part of them and gives the conditions.
 
 Satisfies: [AD-0001](0001-font-estimate-heuristic.md)

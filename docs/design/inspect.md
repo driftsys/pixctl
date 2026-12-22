@@ -94,8 +94,9 @@ Known limitations:
 
 - The estimate is one median size. When the text sizes differ and the variation
   stays below `MAX_CV`, smaller text can be below the limit while the result is
-  confident. `check` returns `REVIEW` when the smaller text is at most 0.65
-  times as high as the median and holds at least 5 % of the glyphs
+  confident. `check` returns `REVIEW` when the median size passes and the
+  smaller text displays below 11 px, is at most 0.65 times as high as the median
+  and holds at least 5 % of the glyphs
   ([AD-0021](../decisions/0021-small-text-is-a-review.md)). Other smaller text
   passes, and `inspect` and `fit` use the median size only.
 - A small icon, checkbox or box beside the text joins its line. When it is

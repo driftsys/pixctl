@@ -188,6 +188,8 @@ fn clearly_smaller_text_is_reported() {
         assert!((small - 9.0).abs() <= 1.5, "{face:?} {est:?}");
         // Close sizes are not told apart.
         let est = estimate(&two_sizes(face, (10.0, 2), (12.0, 4)));
+        assert_eq!(est.confidence, Confidence::High, "{face:?} {est:?}");
+        assert!(est.px.unwrap() >= 11.0, "{face:?} {est:?}");
         assert_eq!(est.small_px, None, "{face:?} {est:?}");
         for em_px in [11.0, 14.0, 20.0, 24.0] {
             let est = estimate(&render_text(&spec(face, em_px, 6, false)));

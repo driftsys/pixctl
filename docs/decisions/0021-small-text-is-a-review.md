@@ -38,8 +38,9 @@ user then states the size.
   passed before, 77 now get REVIEW. None of 767 rendered images with one text
   size does, and each of these has one to three lines without ascenders.
 - Sizes that are close, such as 10 and 12 px, still pass.
-- On a private folder of 1,934 decodable images, 43 of the 689 images that
-  passed now get REVIEW. 70 of the 689 are icons. With `--strict`, they fail.
+- On a private folder of 1,934 decodable images, 689 images passed before, 70 of
+  them as icons. 43 of the 689 now get REVIEW, and these 43 fail with
+  `--strict`.
 - `inspect` and `fit` do not change. They use the median size, so `fit` does not
   enlarge an image because of its smaller text. The JSON output has no new
   field.

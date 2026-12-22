@@ -422,8 +422,8 @@ mod tests {
             assert!(is_framed(&img));
             img
         };
-        // White text on a black area that is less than half of the image: only
-        // the estimate inside the frame reads the text.
+        // White text on black, with fewer black than white pixels in the whole
+        // image: only the estimate inside the frame reads the text.
         let mut inner = rows(64, &[(6, 7), (6, 12), (6, 12), (6, 12)]);
         imageops::invert(&mut inner);
         assert_eq!(font_check(&framed(&inner), None), small("9.3"));
