@@ -44,15 +44,45 @@ parses the arguments, calls the commands. `check` and `fit` are in
    background, so light-on-dark text also works
    ([AD-0010](../decisions/0010-local-otsu-threshold.md)).
 3. 8-connected components are kept as glyphs when their height is 4–200 px,
-   their aspect is 0.1–3 and their area is at least 6 px.
-4. Glyphs are grouped into text lines by vertical overlap. A line height spans
-   from the ascender top to the descender bottom.
-5. `px = median line height × K`, with `K = 1.045`
+   their aspect (width ÷ height) is 0.1–3, their area is at least 6 px and their
+   fill (area ÷ bounding-box area) is at least `MIN_FILL`. The fill filter
+   removes large thin outlines; small ones pass it. Then every component taller
+   than `MAX_HEIGHT_RATIO` × the median height of the remaining ones is dropped.
+4. Glyphs are grouped into text lines
+   ([AD-0018](../decisions/0018-line-grouping-filter-then-region.md)). A line
+   has a bounding box and a core band, which runs from the mean top row to the
+   mean bottom row of its glyphs. Every glyph starts as its own line. In order
+   of left edge, a line joins an earlier one when:
+   - their core bands overlap by at least `MIN_OVERLAP` × the shorter core
+     height, and
+   - its left edge is at most `MAX_GAP` × the taller core height to the right of
+     the earlier line's right edge.
+
+   The pass repeats on the resulting lines until nothing merges, at most
+   `MAX_PASSES` times. This cap, and a search limited to lines within reach,
+   bound the cost on noisy images.
+5. When at least one line has two or more glyphs, a line of one glyph that is
+   shorter than `MIN_LONE_HEIGHT` × the median height of those lines is dropped
+   with its glyph (a dot or a punctuation mark).
+6. A line height spans from the top to the bottom of its bounding box.
+   `px = median line height × K`, over all remaining lines, with `K = 1.045`
    ([AD-0011](../decisions/0011-k-calibration-rule.md)). Font px means the CSS
    em size.
-6. Confidence is `high` when there are at least 3 lines, at least 20 glyphs, and
-   the coefficient of variation of the line heights is below 0.35. Otherwise it
-   is `low`. With no line, `px` is `null`.
+7. Confidence is `high` when all of these hold
+   ([AD-0019](../decisions/0019-confidence-counts-text-lines.md)); otherwise it
+   is `low`:
+   - at least `MIN_LINES` (3) lines of two or more glyphs;
+   - at least `MIN_GLYPHS` (20) glyphs in those lines;
+   - those glyphs are at least `MIN_TEXT_SHARE` of the glyphs in all remaining
+     lines;
+   - the coefficient of variation of the heights of all remaining lines is below
+     `MAX_CV` (0.35).
+
+   With no line, `px` is `null`. The reported `lines` and `glyphs` count all
+   remaining lines and their glyphs.
+
+The threshold values and their justification are in the doc comments of the
+constants in [`src/font.rs`](../../src/font.rs).
 
 ## Rule
 
@@ -89,6 +119,9 @@ is given.
   Liberation Sans, Noto Sans), so the em size is exact.
 - Load-test images are generated into a temp directory at test time instead of
   committed binaries.
-- `tests/font_accuracy.rs` checks the ±1.5 px acceptance; `tests/inspect.rs`
-  covers the command, the envelope, blank and transparent images, and mixed
-  valid and failing inputs.
+- `tests/font_accuracy.rs` checks the ±1.5 px acceptance, low confidence on 16
+  noise images and a time limit on 2000 × 2000 noise; `tests/inspect.rs` covers
+  the command, the envelope, blank and transparent images, and mixed valid and
+  failing inputs.
+- Unit tests in `src/font.rs` cover the glyph filters and the line grouping on
+  synthetic blocks.

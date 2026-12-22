@@ -71,7 +71,16 @@ fn survives_jpeg_and_scaling() {
 
 #[test]
 fn noise_is_low_confidence() {
-    assert_eq!(estimate(&noise(400, 300, 1)).confidence, Confidence::Low);
+    for (w, h) in [(400, 300), (800, 600)] {
+        for seed in 1..=8 {
+            let est = estimate(&noise(w, h, seed));
+            assert_eq!(
+                est.confidence,
+                Confidence::Low,
+                "{w}x{h} seed {seed}: {est:?}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -117,4 +126,17 @@ fn mixed_line_heights_are_low_confidence() {
     assert_eq!(est.lines, 6, "{est:?}");
     assert!(est.glyphs >= 20, "{est:?}");
     assert_eq!(est.confidence, Confidence::Low, "{est:?}");
+}
+
+#[test]
+fn large_noise_finishes_in_bounded_time() {
+    // 4 million pixels of noise give many glyph-like components. The line
+    // grouping must not take more than a few seconds on them.
+    let img = noise(2000, 2000, 1);
+    let start = std::time::Instant::now();
+    let est = estimate(&img);
+    let elapsed = start.elapsed();
+    eprintln!("2000x2000 noise: {elapsed:?}, {est:?}");
+    assert_eq!(est.confidence, Confidence::Low);
+    assert!(elapsed.as_secs() < 30, "{elapsed:?}");
 }

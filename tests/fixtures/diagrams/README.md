@@ -53,12 +53,12 @@ sizes of the corpus; it does not measure each size separately.
 ## Evaluation baseline
 
 The corpus was copied outside the repository before running `just eval`. The
-current evaluator reports the following totals and exits 1 because its existing
-confidently-wrong threshold is exceeded. This is a baseline, not a new gate.
+current evaluator reports the following totals and exits 0. This is a baseline,
+not a new gate.
 
 ```text
-images: 288 (confident 36, review 252 = 87.5 %)
-error on confident: mean 8.7 px, p95 146.1 px
-confidently wrong (> 2 px): 2 of 36 = 5.6 % (limit 2 %)  FAIL
+images: 288 (confident 259, review 29 = 10.1 %)
+error on confident: mean 0.7 px, p95 1.6 px
+confidently wrong (> 2 px): 4 of 259 = 1.5 % (limit 2 %)  PASS
 K interval for ±1.5 px on all labelled images (n = 288): none (no single K fits)
 ```
