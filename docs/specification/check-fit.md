@@ -99,10 +99,10 @@ A docs author, or CI, can turn a raster image into a display-correct PNG or WebP
 ## Deferred
 
 A public diagram corpus with exact font-size labels exists in
-`tests/fixtures/diagrams`; it has no accuracy gate yet. The open-licence set of
-real screenshots in issue #9 is still open. `just eval DIR [MANIFEST]` now
-exists for private folders: it measures the font estimate and prints totals only
-(see [design/eval.md](../design/eval.md)).
+`tests/fixtures/diagrams`, with an accuracy gate in `tests/diagram_corpus.rs`.
+The open-licence set of real screenshots in issue #9 is still open.
+`just eval DIR [MANIFEST]` now exists for private folders: it measures the font
+estimate and prints totals only (see [design/eval.md](../design/eval.md)).
 
 ## Alternatives considered
 

@@ -3,8 +3,10 @@
 Scope source: [pixctl#1](https://github.com/driftsys/pixctl/issues/1).
 Implemented in milestone M1. Decisions:
 [AD-0001](../decisions/0001-font-estimate-heuristic.md) to
-[AD-0011](../decisions/0011-k-calibration-rule.md) and
-[AD-0016](../decisions/0016-json-envelope-and-human-output.md) for the output.
+[AD-0011](../decisions/0011-k-calibration-rule.md),
+[AD-0016](../decisions/0016-json-envelope-and-human-output.md) for the output,
+[AD-0018](../decisions/0018-line-grouping-filter-then-region.md) and
+[AD-0019](../decisions/0019-confidence-counts-text-lines.md) for the text lines.
 
 ## Display contract
 
@@ -54,8 +56,8 @@ Implemented in milestone M1. Decisions:
 ## Estimator accuracy
 
 - On the generated fixtures at 11 px and above, the estimate is within ±1.5 px
-  of the em size.
-- On noise and blank images, the estimate has low confidence.
+  of the em size. On an enlarged fixture, the tolerance grows with the scale.
+- On noise, speckle and blank images, the estimate has low confidence.
 
 ## Terminology
 

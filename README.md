@@ -184,9 +184,9 @@ $ pixctl inspect --json wide.png
 }
 ```
 
-- `font.px` is `null` when no text line is found. `font.confidence` is `high` or
-  `low`; a `low` estimate never selects `upscale`. `font.source` is `estimate`,
-  or `override` when `--font-px` is given.
+- `font.px` is `null` when no glyph-like shape is found. `font.confidence` is
+  `high` or `low`; a `low` estimate never selects `upscale`. `font.source` is
+  `estimate`, or `override` when `--font-px` is given.
 - `rule` is one of `icon`, `unchanged`, `upscale`, `too-small` or `oversize`.
   `factor` is the scale factor and `output_width` the width in pixels of the
   fitted image. `oversize` images are not scaled, so their `output_width` is
@@ -618,7 +618,7 @@ $ just eval ~/shots ~/shots-labels.toml
 images: 4 (confident 4, review 0 = 0.0 %)
 error on confident: mean 0.6 px, p95 0.7 px
 confidently wrong (> 2 px): 0 of 4 = 0.0 % (limit 2 %)  PASS
-K interval for ±1.5 px on all labelled images (n = 4): 0.906–1.094 (current K 1.045, inside)
+K interval for ±1.5 px on all labelled images (n = 4): 1.155–1.395 (current K 1.332, inside)
 ```
 
 - An image is confident when the estimate has `high` confidence and a font size.

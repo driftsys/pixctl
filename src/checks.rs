@@ -244,7 +244,7 @@ mod tests {
     #[test]
     fn framed_estimate_uses_the_inner_crop() {
         // White blocks on a black inner area: 3 lines of 7 glyphs, each
-        // 6 x 11 px, so the estimate is 11 * K = 11.5 px.
+        // 6 x 11 px, so the estimate is 11 * K = 14.7 px.
         let (iw, ih) = (78, 68);
         let mut img = white(iw + 2 * BAND, ih + 2 * BAND);
         for y in 0..ih {
@@ -276,7 +276,7 @@ mod tests {
         let o = find(&run_all(&img, None), "min-font-size");
         assert_eq!(
             (o.status, o.detail.as_str()),
-            (Status::Pass, "11.5 px >= 11 px")
+            (Status::Pass, "14.7 px >= 11 px")
         );
     }
 

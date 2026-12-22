@@ -10,9 +10,9 @@ README section "Evaluating the font estimate".
 The font estimate is tuned on synthetic text only. `just eval` measures it on a
 folder of private images that cannot be committed, and prints totals that are
 safe to share. It reports; it never changes the estimator or `K`. A public
-diagram corpus with exact labels exists in `tests/fixtures/diagrams` (no
-accuracy gate yet); the open-licence set of real screenshots in issue #9 is
-still open.
+diagram corpus with exact labels exists in `tests/fixtures/diagrams`, with an
+accuracy gate in `tests/diagram_corpus.rs`; the open-licence set of real
+screenshots in issue #9 is still open.
 
 ## Components
 
@@ -88,7 +88,7 @@ Labelled mode, on stdout:
 images: 24 (confident 19, review 5 = 20.8 %)
 error on confident: mean 0.6 px, p95 1.4 px
 confidently wrong (> 2 px): 0 of 19 = 0.0 % (limit 2 %)  PASS
-K interval for ±1.5 px on all labelled images (n = 24): 1.031–1.072 (current K 1.045, inside)
+K interval for ±1.5 px on all labelled images (n = 24): 1.321–1.342 (current K 1.332, inside)
 ```
 
 With no confident sample, the second line is `error on confident: n/a` and the

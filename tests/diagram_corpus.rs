@@ -1,6 +1,9 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use pixctl::font::{estimate, Confidence};
+use pixctl::load::flatten_to_gray;
+use rayon::prelude::*;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -102,4 +105,40 @@ fn corpus_manifest_matches_decodable_images() {
         );
     }
     assert_eq!(manifest.image.len(), sources * 3);
+}
+
+/// Accuracy gate of the font estimate on the corpus.
+#[test]
+fn confident_estimates_are_accurate() {
+    // `just eval` uses the same limits for a wrong estimate.
+    const MAX_ERROR_PX: f32 = 2.0;
+    const MAX_WRONG_SHARE: f32 = 0.02;
+    // The estimate is confident on 261 of the 288 images. The margin allows
+    // small changes and rejects an estimate that gives up on many images.
+    const MIN_CONFIDENT: usize = 250;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/diagrams");
+    let manifest: Manifest =
+        toml::from_str(&std::fs::read_to_string(root.join("manifest.toml")).unwrap()).unwrap();
+    // The file, its label and the estimate of each confident image.
+    let confident: Vec<(&str, f32, f32)> = manifest
+        .image
+        .par_iter()
+        .filter_map(|entry| {
+            let image = image::open(root.join(&entry.file)).unwrap().to_rgba8();
+            let est = estimate(&flatten_to_gray(&image));
+            (est.confidence == Confidence::High).then(|| (&*entry.file, entry.px, est.px.unwrap()))
+        })
+        .collect();
+    let wrong: Vec<_> = confident
+        .iter()
+        .filter(|(_, label, px)| (px - label).abs() > MAX_ERROR_PX)
+        .collect();
+    let confident = confident.len();
+    assert!(confident >= MIN_CONFIDENT, "{confident} confident");
+    assert!(
+        (wrong.len() as f32) < MAX_WRONG_SHARE * confident as f32,
+        "{} of {confident} wrong: {wrong:#?}",
+        wrong.len()
+    );
 }
