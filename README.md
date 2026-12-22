@@ -281,8 +281,11 @@ image, in this order:
 
 - `width`: passes when the image is at most 800 px wide.
 - `min-font-size`: the displayed font size is the estimated font size times
-  `min(1, 800 / width)`. It passes when the result is at least 11 px. When the
-  image is framed, the estimate uses the content inside the frame.
+  `min(1, 800 / width)`. It passes when the result is at least 11 px. The result
+  is REVIEW when the estimate has low confidence, or when it passes but clearly
+  smaller text, with at least 5 % of the characters, displays below 11 px. With
+  `--font-px`, the result is never REVIEW. When the image is framed, the
+  estimate uses the content inside the frame.
 - `opaque`: fails when any pixel has an alpha value below 255.
 - `framed`: passes when the outer 1 px ring is exactly `#d0d7de` and the 16 px
   band inside it is exactly white. An image with a side below 35 px is never
@@ -325,7 +328,8 @@ The tag is one of:
 - `PASS`: the image meets the check.
 - `FAIL`: the image does not meet the check.
 - `REVIEW`: the check cannot decide, because the font estimate has low
-  confidence and `--font-px` is not given. A person has to look at the image.
+  confidence or some smaller text can be too small, and `--font-px` is not
+  given. A person has to look at the image.
 
 `REVIEW` does not fail the run, unless `--strict` is given. With `--strict`,
 every `REVIEW` counts as a failure and the exit code is `1`.

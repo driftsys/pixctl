@@ -165,6 +165,39 @@ fn marks_beside_the_text_do_not_change_the_size() {
     }
 }
 
+/// `small` and `large` are (em size in px, lines); `small` is above `large`.
+fn two_sizes(face: Face, small: (f32, usize), large: (f32, usize)) -> image::GrayImage {
+    let top = render_text(&spec(face, small.0, small.1, false));
+    let bottom = render_text(&spec(face, large.0, large.1, false));
+    let mut img = image::GrayImage::from_pixel(
+        top.width().max(bottom.width()),
+        top.height() + bottom.height(),
+        image::Luma([255]),
+    );
+    image::imageops::replace(&mut img, &top, 0, 0);
+    image::imageops::replace(&mut img, &bottom, 0, i64::from(top.height()));
+    img
+}
+
+#[test]
+fn clearly_smaller_text_is_reported() {
+    for face in FACES {
+        let est = estimate(&two_sizes(face, (9.0, 2), (16.0, 4)));
+        let small = est.small_px.expect("small text is reported");
+        assert_eq!(est.confidence, Confidence::High, "{face:?} {est:?}");
+        assert!((small - 9.0).abs() <= 1.5, "{face:?} {est:?}");
+        // Close sizes are not told apart.
+        let est = estimate(&two_sizes(face, (10.0, 2), (12.0, 4)));
+        assert_eq!(est.confidence, Confidence::High, "{face:?} {est:?}");
+        assert!(est.px.unwrap() >= 11.0, "{face:?} {est:?}");
+        assert_eq!(est.small_px, None, "{face:?} {est:?}");
+        for em_px in [11.0, 14.0, 20.0, 24.0] {
+            let est = estimate(&render_text(&spec(face, em_px, 6, false)));
+            assert_eq!(est.small_px, None, "{face:?} {em_px} {est:?}");
+        }
+    }
+}
+
 #[test]
 fn a_dense_dot_grid_beside_the_text_is_low_confidence() {
     // The dots are close enough to form lines, and there are more lines of dots

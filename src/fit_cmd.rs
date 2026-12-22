@@ -296,6 +296,16 @@ mod tests {
         img
     }
 
+    #[test]
+    fn smaller_text_does_not_change_the_chosen_font() {
+        let (small, large) = (text_like(2, 9, 7), text_like(4, 9, 12));
+        let white = Rgba([255, 255, 255, 255]);
+        let mut img = RgbaImage::from_pixel(small.width(), small.height() + large.height(), white);
+        image::imageops::replace(&mut img, &small, 0, 0);
+        image::imageops::replace(&mut img, &large, 0, i64::from(small.height()));
+        assert_eq!(chosen_font(&img, None), Some(12.0 * font::K));
+    }
+
     /// A writer that always fails.
     struct Broken;
 
