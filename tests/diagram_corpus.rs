@@ -113,7 +113,7 @@ fn confident_estimates_are_accurate() {
     // `just eval` uses the same limits for a wrong estimate.
     const MAX_ERROR_PX: f32 = 2.0;
     const MAX_WRONG_SHARE: f32 = 0.02;
-    // The estimate is confident on 260 of the 288 images. The margin allows
+    // The estimate is confident on 261 of the 288 images. The margin allows
     // small changes and rejects an estimate that gives up on many images.
     const MIN_CONFIDENT: usize = 250;
 

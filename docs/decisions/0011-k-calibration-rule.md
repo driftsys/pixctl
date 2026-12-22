@@ -1,28 +1,59 @@
-# AD-0011 Calibration rule for `K`
+# AD-0011 Measured height and calibration rule for `K`
 
 ## Context
 
-The estimate is the median line height × `K`. The plan proposed taking `K` from
-the median ratio, but that value fails the ±1.5 px acceptance on some fixtures.
+The estimate is a height measured on the text lines × `K`. The first version
+measured the whole line box, from the highest top to the lowest bottom, with
+`K = 1.045`. The box height depends on whether the line has a descender. Once
+the line grouping of [AD-0018](0018-line-grouping-filter-then-region.md) kept
+labels apart, real 12 px dialogs read 10.4 px with high confidence, so `check`
+failed readable text. No single `K` fits lines with and without descenders.
 
 ## Options
 
-- `K` from the median ratio of line height to em size (rejected: fails the
-  acceptance).
+For the measured height:
+
+- The line box (rejected: see the context).
+- The ascent, from the baseline to the highest glyph top.
+
+For `K`:
+
+- `K` from the median ratio of the height to the em size (rejected: with the
+  line box it failed the ±1.5 px acceptance on some fixtures).
 - `K` from the interval of values that meets the acceptance.
 
+For blurred text, which can read too large:
+
+- Subtract a constant from the height (rejected: where letters stay separate,
+  the difference between sharp and blurred text is at most one pixel row with a
+  median of zero, and the constant makes sharp text fail wrongly).
+- No correction.
+
 ## Decision
+
+The measured height of a line is its ascent: the lower median of the bottom rows
+of its glyphs, minus the highest top row, plus one. The estimate is the median
+ascent of the text lines × `K`. The variation of the ascents is what the
+confidence rule tests.
 
 `K` is the midpoint of the interval of `K` values that keeps every exact-size
 fixture within ±1.5 px of its em size, rounded to 3 decimals. On the synthetic
 fixtures (DejaVu, Liberation and Noto Sans; 11, 14, 20 and 24 px; normal and
-inverted) the interval is 1.0278–1.0625, so `K = 1.045`. The calibration table
+inverted) the interval is 1.3214–1.3421, so `K = 1.332`. The calibration table
 is kept in the `K` doc comment in [`src/font.rs`](../../src/font.rs).
 
 ## Consequences
 
-`K` is fitted to three synthetic faces. It must be rechecked on a real corpus,
-and may need recalibration. `just eval` measures the `K` interval on a private
-folder ([AD-0017](0017-eval-is-a-private-cargo-example.md)).
+- On four real Windows dialogs with 12 px text, all four read 12.0 px. The line
+  box gave 10.4 px on two of them.
+- One pixel row is 1.332 px. Text of exactly 11 px measures 8 to 9 rows, so it
+  can pass or fail the 11 px limit.
+- `K` assumes a font whose ascenders are about 0.75 em high. Fonts with shorter
+  ascenders, such as Courier New or Calibri, read up to 18 % small.
+- Chinese and Japanese text reads too large, because its glyphs fill the em.
+- In strongly reduced images, letters can merge into one component. Such text of
+  about 6 to 8 px can read 2 to 3 px too large.
+- `K` is fitted to three synthetic faces. `just eval` measures the `K` interval
+  on a private folder ([AD-0017](0017-eval-is-a-private-cargo-example.md)).
 
 Satisfies: [AD-0001](0001-font-estimate-heuristic.md)

@@ -5,8 +5,8 @@
 With the line grouping of [AD-0018](0018-line-grouping-filter-then-region.md), a
 noise image (seed 2, 400 × 300) got high confidence for every height ratio
 tried, because most of its lines held one glyph. Markers beside the text, each
-alone on its line, also set the median line height and gave confident estimates
-that were several pixels wrong.
+alone on its line, also set the median height and gave confident estimates that
+were several pixels wrong.
 
 ## Options
 

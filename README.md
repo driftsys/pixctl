@@ -618,7 +618,7 @@ $ just eval ~/shots ~/shots-labels.toml
 images: 4 (confident 4, review 0 = 0.0 %)
 error on confident: mean 0.6 px, p95 0.7 px
 confidently wrong (> 2 px): 0 of 4 = 0.0 % (limit 2 %)  PASS
-K interval for ±1.5 px on all labelled images (n = 4): 0.906–1.094 (current K 1.045, inside)
+K interval for ±1.5 px on all labelled images (n = 4): 1.155–1.395 (current K 1.332, inside)
 ```
 
 - An image is confident when the estimate has `high` confidence and a font size.

@@ -88,7 +88,7 @@ Labelled mode, on stdout:
 images: 24 (confident 19, review 5 = 20.8 %)
 error on confident: mean 0.6 px, p95 1.4 px
 confidently wrong (> 2 px): 0 of 19 = 0.0 % (limit 2 %)  PASS
-K interval for ±1.5 px on all labelled images (n = 24): 1.031–1.072 (current K 1.045, inside)
+K interval for ±1.5 px on all labelled images (n = 24): 1.321–1.342 (current K 1.332, inside)
 ```
 
 With no confident sample, the second line is `error on confident: n/a` and the

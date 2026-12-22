@@ -71,3 +71,6 @@ from this design in these points:
 - The unit test `touching_glyphs_share_a_line` was replaced, because it
   contradicts the overlap rule.
 - Icons and small outlines beside the text still join its line (pixctl#16).
+- The non-goal "no change to `K`" was also broken. Separate lines without
+  descenders read too small, so the measured height is now the ascent and `K` is
+  1.332 (AD-0011).

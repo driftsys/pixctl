@@ -66,8 +66,9 @@ parses the arguments, calls the commands. `check` and `fit` are in
 5. A text line has two or more glyphs. When there is at least one text line, the
    lines of one glyph (a dot, a punctuation mark or a marker) are dropped with
    their glyph ([AD-0019](../decisions/0019-confidence-counts-text-lines.md)).
-6. A line height spans from the top to the bottom of its bounding box.
-   `px = median line height × K`, with `K = 1.045`
+6. The ascent of a line spans from its baseline (the lower median of the bottom
+   rows of its glyphs) to its highest glyph top, so descenders do not count.
+   `px = median ascent × K`, with `K = 1.332`
    ([AD-0011](../decisions/0011-k-calibration-rule.md)). Font px means the CSS
    em size.
 7. Confidence is `high` when all of these hold; otherwise it is `low`:
@@ -75,14 +76,19 @@ parses the arguments, calls the commands. `check` and `fit` are in
    - they hold at least `MIN_GLYPHS` (20) glyphs;
    - at least `MIN_GLYPH_SHARE` (0.3) of all components pass the size, aspect
      and fill filters of step 3 (speckle noise is mostly smaller specks);
-   - the coefficient of variation of the line heights is below `MAX_CV` (0.35).
+   - the coefficient of variation of the ascents is below `MAX_CV` (0.35).
 
    With no line, `px` is `null`. The reported `lines` and `glyphs` count the
    lines that step 5 keeps and their glyphs.
 
-Known limitation: a small icon, checkbox or box beside or around the text joins
-its line and sets the line height, so the estimate can be too large with high
-confidence ([pixctl#16](https://github.com/driftsys/pixctl/issues/16)).
+Known limitations:
+
+- A small icon, checkbox or box beside the text joins its line. When it is
+  taller than the letters, the estimate can be too large
+  ([pixctl#16](https://github.com/driftsys/pixctl/issues/16)).
+- Chinese and Japanese text, and strongly reduced text whose letters merge, read
+  too large. Fonts with short ascenders read too small
+  ([AD-0011](../decisions/0011-k-calibration-rule.md)).
 
 The threshold values and their justification are in the doc comments of the
 constants in [`src/font.rs`](../../src/font.rs).

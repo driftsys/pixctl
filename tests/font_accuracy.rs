@@ -54,9 +54,11 @@ fn small_text_is_not_confidently_wrong() {
 #[test]
 fn survives_jpeg_and_scaling() {
     let base = render_text(&spec(Face::DejaVu, 14.0, 6, false));
-    for (img, expected) in [
-        (jpeg_roundtrip(&base, 75), 14.0),
-        (resize(&base, 1.5), 21.0),
+    // The tolerance grows with the image: one pixel row of the 14 px text is
+    // 1.5 rows after scaling.
+    for (img, expected, tolerance) in [
+        (jpeg_roundtrip(&base, 75), 14.0, 1.5),
+        (resize(&base, 1.5), 21.0, 1.5 * 1.5),
     ] {
         let est = estimate(&img);
         assert_eq!(
@@ -65,7 +67,10 @@ fn survives_jpeg_and_scaling() {
             "expected {expected}: {est:?}"
         );
         let px = est.px.expect("a size is estimated");
-        assert!((px - expected).abs() <= 1.5, "expected {expected}: {est:?}");
+        assert!(
+            (px - expected).abs() <= tolerance,
+            "expected {expected}: {est:?}"
+        );
     }
 }
 
@@ -191,8 +196,8 @@ fn few_lines_is_low_confidence() {
 
 #[test]
 fn mixed_line_heights_are_low_confidence() {
-    // Three lines at 11 px above three lines at 24 px: line heights have a
-    // coefficient of variation of about 0.37, above `MAX_CV`.
+    // Three lines at 11 px above three lines at 24 px: the ascents have a
+    // coefficient of variation of about 0.38, above `MAX_CV`.
     let small = render_text(&spec(Face::DejaVu, 11.0, 3, false));
     let large = render_text(&spec(Face::DejaVu, 24.0, 3, false));
     let mut img = image::GrayImage::from_pixel(

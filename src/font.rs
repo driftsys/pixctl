@@ -1,34 +1,30 @@
 //! Estimates the font size of the text in a raster image.
 //!
-//! The estimate is the median height of the text lines (lines of two or more
-//! glyphs), scaled by [`K`].
+//! The estimate is the median ascent of the text lines (lines of two or more
+//! glyphs), scaled by [`K`]. The ascent is the height from the baseline to the
+//! highest glyph top.
 
 use image::{GrayImage, Luma};
 use imageproc::region_labelling::{connected_components, Connectivity};
 use serde::Serialize;
 
-/// Ratio of the CSS em size to the measured line height.
+/// Ratio of the CSS em size to the median ascent of the text lines.
 ///
-/// Calibrated on rendered pangram fixtures (6 lines, normal and inverted,
-/// em sizes 11, 14, 20 and 24 px). Ratio of median line height to em size:
+/// Calibrated on rendered pangram fixtures (6 lines, normal and inverted).
+/// Median ascent in pixel rows by em size:
 ///
-/// | face       | min    | median | max    |
-/// |------------|--------|--------|--------|
-/// | DejaVu     | 0.9583 | 1.0000 | 1.0000 |
-/// | Liberation | 0.9000 | 0.9416 | 0.9583 |
-/// | Noto       | 1.0000 | 1.0000 | 1.0455 |
-/// | all        | 0.9000 | 1.0000 | 1.0455 |
-///
-/// The line height spans from the ascender top to the descender bottom,
-/// which is close to one em for these faces. Liberation lines are about 5 %
-/// shorter than the other two faces.
+/// | face       | 11 px | 14 px | 20 px | 24 px |
+/// |------------|-------|-------|-------|-------|
+/// | DejaVu     | 8.5   | 11    | 16    | 19    |
+/// | Liberation | 8     | 10.5  | 14    | 18    |
+/// | Noto       | 9     | 11    | 16    | 19    |
 ///
 /// Rule: `K` is the midpoint of the interval of `K` values that keeps every
 /// one of these fixtures within 1.5 px of its em size, rounded to 3
-/// decimals. The lower bound is 18.5 / 18 = 1.0278 (Liberation at 20 px,
-/// line height 18 px). The upper bound is 25.5 / 24 = 1.0625 (Noto at
-/// 24 px, line height 24 px). The midpoint is 1.0451.
-pub const K: f32 = 1.045;
+/// decimals. The lower bound is 18.5 / 14 = 1.3214 (Liberation at 20 px).
+/// The upper bound is 25.5 / 19 = 1.3421 (DejaVu and Noto at 24 px). The
+/// midpoint is 1.3318.
+pub const K: f32 = 1.332;
 /// Fewest text lines needed for a high-confidence estimate. A text line has
 /// two or more glyphs: a glyph alone on its line is a mark, not text.
 pub const MIN_LINES: usize = 3;
@@ -43,11 +39,11 @@ pub const MIN_GLYPHS: usize = 20;
 ///
 /// | value | corpus confident | confidently wrong | confident speckle images |
 /// |-------|------------------|-------------------|--------------------------|
-/// | 0.2   | 260              | 4                 | 1                        |
-/// | 0.3   | 260              | 4                 | 0                        |
-/// | 0.4   | 257              | 4                 | 0                        |
+/// | 0.2   | 261              | 2                 | 6                        |
+/// | 0.3   | 261              | 2                 | 0                        |
+/// | 0.4   | 258              | 2                 | 0                        |
 pub const MIN_GLYPH_SHARE: f32 = 0.3;
-/// Coefficient of variation of the line heights that a high-confidence
+/// Coefficient of variation of the line ascents that a high-confidence
 /// estimate must stay below.
 pub const MAX_CV: f32 = 0.35;
 /// Smallest fill of a glyph-like component: component pixels divided by the
@@ -70,10 +66,10 @@ pub const MIN_FILL: f32 = 0.15;
 ///
 /// | ratio | corpus confident | confidently wrong | wrong beside a dot grid |
 /// |-------|------------------|-------------------|-------------------------|
-/// | 2.0   | 261              | 5                 | 8                       |
-/// | 2.5   | 260              | 4                 | 0                       |
-/// | 3.0   | 260              | 5                 | 0                       |
-/// | 4.0   | 258              | 5                 | 0                       |
+/// | 2.0   | 261              | 1                 | 9                       |
+/// | 2.5   | 261              | 2                 | 0                       |
+/// | 3.0   | 261              | 3                 | 0                       |
+/// | 4.0   | 260              | 3                 | 0                       |
 pub const MAX_HEIGHT_RATIO: f32 = 2.5;
 /// Smallest overlap of a glyph with the core band of a line, as a share of
 /// the shorter of the two. Glyphs of one line share most of their rows. A
@@ -83,9 +79,9 @@ pub const MAX_HEIGHT_RATIO: f32 = 2.5;
 ///
 /// | value | confident | confidently wrong | failing unit tests |
 /// |-------|-----------|-------------------|--------------------|
-/// | 0.3   | 260       | 2                 | `stepped_boxes_do_not_chain_into_one_tall_line`, `offset_columns_stay_separate` |
-/// | 0.5   | 260       | 4                 | none |
-/// | 0.7   | 260       | 4                 | `split_lines_are_merged` |
+/// | 0.3   | 261       | 2                 | `stepped_boxes_do_not_chain_into_one_tall_line`, `offset_columns_stay_separate` |
+/// | 0.5   | 261       | 2                 | none |
+/// | 0.7   | 261       | 2                 | `split_lines_are_merged` |
 ///
 /// 0.3 joins glyphs that belong to different lines. 0.7 leaves a line split
 /// when its glyphs have very different heights.
@@ -99,11 +95,11 @@ pub const MIN_OVERLAP: f32 = 0.5;
 ///
 /// | value | confident | confidently wrong | failing tests |
 /// |-------|-----------|-------------------|---------------|
-/// | 2.0   | 259       | 4                 | `wide_word_gap_is_one_line`, `exact_sizes_within_tolerance` |
-/// | 3.0   | 260       | 4                 | none |
-/// | 4.0   | 260       | 4                 | `gap_above_the_limit_is_two_lines`, `marks_beside_the_text_do_not_change_the_size` |
+/// | 2.0   | 260       | 2                 | `wide_word_gap_is_one_line` |
+/// | 3.0   | 261       | 2                 | none |
+/// | 4.0   | 261       | 2                 | `gap_above_the_limit_is_two_lines`, `marks_beside_the_text_do_not_change_the_size` |
 ///
-/// 2.0 splits a rendered pangram line at a word gap. 4.0 joins marks to text
+/// 2.0 splits a line at a wide word gap. 4.0 joins marks to text
 /// that is far away.
 pub const MAX_GAP: f32 = 3.0;
 /// Most merge passes of the line grouping. The corpus needs 2: one that merges
@@ -161,8 +157,8 @@ pub fn estimate(img: &GrayImage) -> FontEstimate {
     let Glyphs { boxes, share } = glyph_spans(img);
     let lines = group_lines(&boxes);
     let glyph_count: usize = lines.iter().map(|l| l.glyphs).sum();
-    let mut heights: Vec<f32> = lines.iter().map(|l| l.height() as f32).collect();
-    let Some(median) = median(&mut heights) else {
+    let mut ascents: Vec<f32> = lines.iter().map(|l| l.ascent() as f32).collect();
+    let Some(median) = median(&mut ascents) else {
         return FontEstimate {
             px: None,
             confidence: Confidence::Low,
@@ -174,7 +170,7 @@ pub fn estimate(img: &GrayImage) -> FontEstimate {
         && lines.len() >= MIN_LINES
         && glyph_count >= MIN_GLYPHS
         && share >= MIN_GLYPH_SHARE
-        && coefficient_of_variation(&heights) < MAX_CV;
+        && coefficient_of_variation(&ascents) < MAX_CV;
     FontEstimate {
         px: Some(median * K),
         confidence: if confident {
@@ -276,6 +272,8 @@ struct Line {
     glyphs: usize,
     core_top: f32,
     core_bottom: f32,
+    /// Bottom row of each glyph.
+    bottoms: Vec<u32>,
 }
 
 impl Line {
@@ -285,11 +283,17 @@ impl Line {
             glyphs: 1,
             core_top: g.top as f32,
             core_bottom: g.bottom as f32,
+            bottoms: vec![g.bottom],
         }
     }
 
-    fn height(&self) -> u32 {
-        self.bbox.height()
+    /// Rows from the baseline to the highest glyph top. The baseline is the
+    /// lower median of the glyph bottoms, so a line may have descenders on up
+    /// to half of its glyphs, or none, without a change of its ascent.
+    fn ascent(&self) -> u32 {
+        let mut bottoms = self.bottoms.clone();
+        bottoms.sort_unstable();
+        bottoms[(bottoms.len() - 1) / 2] - self.bbox.top + 1
     }
 
     fn core_height(&self) -> f32 {
@@ -317,6 +321,7 @@ impl Line {
         self.core_top = (self.core_top * n + other.core_top * m) / (n + m);
         self.core_bottom = (self.core_bottom * n + other.core_bottom * m) / (n + m);
         self.glyphs += other.glyphs;
+        self.bottoms.extend(other.bottoms);
     }
 }
 
@@ -577,6 +582,34 @@ mod tests {
     }
 
     #[test]
+    fn descenders_do_not_change_the_size() {
+        // 3 lines of 7 glyphs, 10 px above the baseline. Up to 3 of the 7
+        // glyphs reach 4 px below it.
+        let est = |descenders: u32| {
+            let rects: Vec<_> = (0..21)
+                .map(|i| {
+                    let h = if i % 7 < descenders { 14 } else { 10 };
+                    (4 + i % 7 * 10, 4 + i / 7 * 25, 6, h)
+                })
+                .collect();
+            estimate(&boxes(90, 90, &rects))
+        };
+        for descenders in 0..=3 {
+            assert_eq!(est(descenders).px, Some(10.0 * K), "{descenders}");
+        }
+    }
+
+    #[test]
+    fn half_of_the_glyphs_may_have_a_descender() {
+        // 2 of 4 glyphs per line: the baseline is the higher of the two middle
+        // bottoms.
+        let rects: Vec<_> = (0..12)
+            .map(|i| (4 + i % 4 * 10, 4 + i / 4 * 25, 6, 10 + i % 2 * 4))
+            .collect();
+        assert_eq!(estimate(&boxes(60, 90, &rects)).px, Some(10.0 * K));
+    }
+
+    #[test]
     fn wide_word_gap_is_one_line() {
         // 7 glyphs with 25 px (2.5 glyph heights) from the third to the
         // fourth, which is within MAX_GAP.
@@ -634,8 +667,8 @@ mod tests {
         // the line box alone would chain all of them into one 38 px line.
         let rects: Vec<_> = (0..8u32).map(|i| (4 + i * 10, 4 + i * 4, 6, 10)).collect();
         let est = estimate(&boxes(100, 60, &rects));
-        let median_height = est.px.unwrap() / K;
-        assert!(median_height <= 15.0, "{est:?}");
+        // Two neighbours overlap by 60 %, so pairs may join, but not three.
+        assert!(est.lines >= 4, "{est:?}");
     }
 
     #[test]

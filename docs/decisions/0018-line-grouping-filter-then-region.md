@@ -26,8 +26,8 @@ of small dots beside the text removed the text itself.
 
 ## Consequences
 
-- On the diagram corpus (288 images), confident results went from 36 to 260,
-  confidently wrong ones from 2 of 36 to 4 of 260 (1.5 %), and the p95 error
+- On the diagram corpus (288 images), confident results went from 36 to 261,
+  confidently wrong ones from 2 of 36 to 2 of 261 (0.8 %), and the p95 error
   from 146.1 px to 1.4 px.
 - Small outlines and icons pass the filters. Beside the text, they join its line
   and can set its height. This was already so before the change.

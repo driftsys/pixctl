@@ -57,8 +57,8 @@ current evaluator reports the following totals and exits 0. The test
 `confident_estimates_are_accurate` in `tests/diagram_corpus.rs` is the gate.
 
 ```text
-images: 288 (confident 260, review 28 = 9.7 %)
-error on confident: mean 0.7 px, p95 1.4 px
-confidently wrong (> 2 px): 4 of 260 = 1.5 % (limit 2 %)  PASS
+images: 288 (confident 261, review 27 = 9.4 %)
+error on confident: mean 0.5 px, p95 1.4 px
+confidently wrong (> 2 px): 2 of 261 = 0.8 % (limit 2 %)  PASS
 K interval for ±1.5 px on all labelled images (n = 288): none (no single K fits)
 ```

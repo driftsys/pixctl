@@ -21,7 +21,8 @@ with the code it returns).
   LibreOffice, with a time limit.
 - `load.rs` — decodes an image file to RGBA8 (EMF/WMF through `convert.rs`),
   detects transparent pixels and flattens an image to greyscale.
-- `font.rs` — estimates the font size from the heights of the text lines.
+- `font.rs` — estimates the font size from the height of the text lines above
+  their baseline.
 - `rule.rs` — chooses the fit rule, scale factor and output width.
 - `output.rs` — the JSON envelope, the coded `Failure` error, colour and counts.
 - `inspect.rs` — the `inspect` command: builds the reports and prints them as
