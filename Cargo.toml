@@ -14,6 +14,7 @@ exclude = [
   "tests/fonts",
   "tests/fixtures/diagrams",
   "tests/diagram_corpus.rs",
+  "tests/skill.rs",
   "tests/support",
   "tests/font_accuracy.rs",
   "tests/inspect.rs",
