@@ -56,6 +56,10 @@ fn commands_of_the_steps_pass_on_a_good_image() {
         let (code, out) = run(dir.path(), line);
         assert_eq!(code, 0, "{line}\n{out}");
     }
+    // The text by which the skill recognises a fitted image.
+    let (_, out) = run(dir.path(), steps()[2]);
+    assert!(out.contains("frame and padding present"));
+    assert!(SKILL.contains("`frame and padding present`"));
 }
 
 /// The options that the help of `command` defines, without its examples.

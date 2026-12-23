@@ -17,8 +17,8 @@ at each `REVIEW`, or when you reported what is left to the user.** An image that
 
 1. Keep the original outside the documentation directory. `fit` does not
    overwrite its input. If only the committed image exists, run `pixctl check`
-   on it: when `framed` passes, it is already fitted, so look for its original.
-   Otherwise move it out first.
+   on it: when it prints `frame and padding present`, it is already fitted, so
+   look for its original. Otherwise move it out first.
 2. Run:
 
    ```sh
