@@ -52,6 +52,13 @@ From source:
 cargo install pixctl
 ```
 
+## Agent skill
+
+[`skills/pixctl/SKILL.md`](skills/pixctl/SKILL.md) tells a coding agent when to
+run `pixctl` and how to react to each result. To use it in a project, copy the
+`skills/pixctl` directory into the skills directory of your agent, for example
+`.claude/skills/` for Claude Code.
+
 ## Output
 
 ### Envelope
