@@ -16,7 +16,9 @@ at each `REVIEW`, or when you reported what is left to the user.** An image that
 ## Steps
 
 1. Keep the original outside the documentation directory. `fit` does not
-   overwrite its input. If only the committed image exists, move it out first.
+   overwrite its input. If only the committed image exists, run `pixctl check`
+   on it: when `framed` passes, it is already fitted, so look for its original.
+   Otherwise move it out first.
 2. Run:
 
    ```sh
@@ -55,9 +57,10 @@ whether the image is readable.
 - **`REVIEW`:** the font size is not certain, or some smaller text can be below
   11 px. Look at the fitted image and report what you see. `check` exits 0 for a
   `REVIEW`, but 1 with `--strict`, which a CI job can use.
-- **`--font-px`:** use it only when you know the height of the font in pixels in
-  the file that you pass. If the image was scaled, scale the number too. Never
-  use it to turn a `FAIL` into a `PASS`.
+- **`--font-px`:** use it only when you know the font size, as set in the source
+  of the image (not the height of a letter), in pixels of the file that you
+  pass. If the image was scaled, scale the number too. Never use it to turn a
+  `FAIL` into a `PASS`.
 - **EMF and WMF:** `pixctl` needs Inkscape or LibreOffice to read them.
 
 For an SVG file, use [`diagctl`](https://github.com/driftsys/diagctl).

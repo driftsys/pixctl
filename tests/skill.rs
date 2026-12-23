@@ -71,24 +71,24 @@ fn options(command: &str) -> Vec<String> {
 
 #[test]
 fn commands_and_options_in_the_skill_exist() {
-    let code: Vec<&str> = SKILL
-        .split(['`', '\n'])
-        .map(str::trim)
-        .filter(|part| part.starts_with("pixctl ") || part.starts_with("--"))
-        .filter(|part| *part != "---")
-        .collect();
-    assert!(code.len() >= 8, "{code:?}");
-    for part in code {
-        let mut words = part.split_whitespace();
-        let known = if part.starts_with("--") {
-            ["inspect", "fit", "check"].map(options).concat()
+    let commands = ["inspect", "fit", "check"];
+    let mut options_seen = Vec::new();
+    for part in SKILL.split(['`', '\n']).map(str::trim) {
+        let mut words = part.strip_prefix("pixctl ").unwrap_or(part).split(' ');
+        let first = words.next().unwrap();
+        let known = if part.starts_with("pixctl ") || commands.contains(&first) {
+            options(first)
+        } else if first.starts_with("--") && first != "---" {
+            options_seen.push(first);
+            commands.map(options).concat()
         } else {
-            options(words.nth(1).unwrap())
+            continue;
         };
-        for option in words.filter(|word| word.starts_with("--")) {
+        for option in part.split(' ').filter(|word| word.starts_with("--")) {
             assert!(known.iter().any(|k| k == option), "{part}: {option}");
         }
     }
+    assert!(options_seen.contains(&"--font-px") && options_seen.contains(&"--strict"));
 }
 
 #[test]
@@ -127,7 +127,7 @@ fn the_width_advice_matches_fit_and_the_contract() {
         let result = image::open(dir.path().join("docs/wide.png")).unwrap();
         assert_eq!(result.width(), fitted);
     }
-    assert!(SKILL.contains("766 ÷ width") && SKILL.contains("width of 766 px"));
-    assert!(SKILL.contains(&format!("- {MIN_FONT_PX} or more: resize")));
+    assert!(SKILL.contains("`font size × 766 ÷ width`") && SKILL.contains("width of 766 px"));
+    assert!(SKILL.contains(&format!("- {MIN_FONT_PX} or more: resize a copy")));
     assert!(SKILL.contains(&format!("- Less than {MIN_FONT_PX}: resizing cannot help")));
 }
