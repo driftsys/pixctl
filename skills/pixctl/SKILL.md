@@ -16,7 +16,7 @@ at each `REVIEW`, or when you reported what is left to the user.** An image that
 ## Steps
 
 1. Keep the original outside the documentation directory. `fit` does not
-   overwrite its input.
+   overwrite its input. If only the committed image exists, move it out first.
 2. Run:
 
    ```sh
@@ -43,20 +43,27 @@ whether the image is readable.
 
 - **Too wide:** `inspect` prints the width and the font size of the original.
   Calculate `font size × 766 ÷ width`.
-  - 11 or more: resize the original to a width of 766 px, then run `fit`.
+  - 11 or more: resize a copy of the original to a width of 766 px, then run
+    `fit` on the copy.
   - Less than 11: resizing cannot help. If the image is a diagram and its source
     exists, lay it out from top to bottom, or export it as SVG. If it is a
     screenshot, take it again in a narrower window, or crop it to the part that
     matters. If you can do none of these, ask the user for a better image.
+  - The font size is `?` or is marked `(low)`: look at the image. If it has no
+    text, resize a copy. If it has text, resize a copy, look at the result at
+    its real size, and report whether the text is readable.
 - **`REVIEW`:** the font size is not certain, or some smaller text can be below
-  11 px. Look at the fitted image and report what you see.
-- **`--font-px`:** use it only when you know the real font size, for example
-  from the source of the image. Never use it to turn a `FAIL` into a `PASS`.
+  11 px. Look at the fitted image and report what you see. `check` exits 0 for a
+  `REVIEW`, but 1 with `--strict`, which a CI job can use.
+- **`--font-px`:** use it only when you know the height of the font in pixels in
+  the file that you pass. If the image was scaled, scale the number too. Never
+  use it to turn a `FAIL` into a `PASS`.
+- **EMF and WMF:** `pixctl` needs Inkscape or LibreOffice to read them.
 
 For an SVG file, use [`diagctl`](https://github.com/driftsys/diagctl).
 
-`pixctl fit --help` lists every option. Exit code 1 means that a check failed,
-and 2 that a file could not be read or written.
+`pixctl check --help` lists the options of `check`. Exit code 1 means that a
+check failed, and 2 that the command could not do its work: read the message.
 
 If `pixctl` is not installed, ask the user before you install it
 (<https://github.com/driftsys/pixctl#install>). Without it, say that the image

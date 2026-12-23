@@ -2,6 +2,7 @@
 //! commands, and compares its table with the checks that exist.
 
 use assert_cmd::Command;
+use pixctl::contract::{COLUMN, MIN_FONT_PX};
 use std::path::Path;
 use tempfile::TempDir;
 
@@ -57,23 +58,36 @@ fn commands_of_the_steps_pass_on_a_good_image() {
     }
 }
 
+/// The options that the help of `command` defines, without its examples.
+fn options(command: &str) -> Vec<String> {
+    let (code, help) = run(Path::new("."), &format!("pixctl {command} --help"));
+    assert_eq!(code, 0, "no command {command}");
+    help.lines()
+        .filter_map(|line| line.trim().strip_prefix("-h, ").or(Some(line.trim())))
+        .filter(|line| line.starts_with("--"))
+        .map(|line| line.split_whitespace().next().unwrap().to_string())
+        .collect()
+}
+
 #[test]
-fn options_named_in_the_text_exist() {
-    let dir = project();
-    let help: String = ["inspect", "fit", "check"]
-        .map(|command| run(dir.path(), &format!("pixctl {command} --help")).1)
-        .concat();
-    let words: Vec<&str> = help.split_whitespace().collect();
-    let options: Vec<&str> = SKILL
-        .split('`')
-        .skip(1)
-        .step_by(2)
-        .flat_map(str::split_whitespace)
-        .filter(|word| word.starts_with("--"))
+fn commands_and_options_in_the_skill_exist() {
+    let code: Vec<&str> = SKILL
+        .split(['`', '\n'])
+        .map(str::trim)
+        .filter(|part| part.starts_with("pixctl ") || part.starts_with("--"))
+        .filter(|part| *part != "---")
         .collect();
-    assert!(options.contains(&"--font-px"), "{options:?}");
-    for option in options {
-        assert!(words.contains(&option), "no option {option}");
+    assert!(code.len() >= 8, "{code:?}");
+    for part in code {
+        let mut words = part.split_whitespace();
+        let known = if part.starts_with("--") {
+            ["inspect", "fit", "check"].map(options).concat()
+        } else {
+            options(words.nth(1).unwrap())
+        };
+        for option in words.filter(|word| word.starts_with("--")) {
+            assert!(known.iter().any(|k| k == option), "{part}: {option}");
+        }
     }
 }
 
@@ -101,19 +115,19 @@ fn the_table_lists_exactly_the_checks_that_exist() {
 /// The skill says that a content width of 766 px fills the column, and that
 /// `fit` does not make a wide image smaller.
 #[test]
-fn the_width_advice_matches_fit() {
+fn the_width_advice_matches_fit_and_the_contract() {
     let dir = project();
-    for (width, fitted) in [(766, 800), (767, 801)] {
+    for (width, fitted) in [(766, COLUMN), (767, COLUMN + 1), (1500, 1534)] {
         let original = dir.path().join("incoming/wide.png");
         image::RgbImage::from_pixel(width, 60, image::Rgb([255; 3]))
             .save(original)
             .unwrap();
-        assert_eq!(
-            run(dir.path(), "pixctl fit incoming/wide.png --out docs").0,
-            0
-        );
+        let (code, _) = run(dir.path(), "pixctl fit incoming/wide.png --out docs");
+        assert_eq!(code, 0);
         let result = image::open(dir.path().join("docs/wide.png")).unwrap();
         assert_eq!(result.width(), fitted);
     }
     assert!(SKILL.contains("766 ÷ width") && SKILL.contains("width of 766 px"));
+    assert!(SKILL.contains(&format!("- {MIN_FONT_PX} or more: resize")));
+    assert!(SKILL.contains(&format!("- Less than {MIN_FONT_PX}: resizing cannot help")));
 }
