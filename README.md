@@ -20,7 +20,7 @@ contract changes:
 
 ```console
 $ pixctl --version
-pixctl 0.0.1 (display contract 1)
+pixctl <version> (display contract 1)
 ```
 
 ## Install
