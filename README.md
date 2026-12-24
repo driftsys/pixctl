@@ -580,8 +580,7 @@ error. It is `0` otherwise.
 `just eval` measures how well the font size estimate works on a folder of your
 own images. It is a private tool for people who work on pixctl: it is a Cargo
 example, it is not part of the released `pixctl` binary, and
-`cargo install
-pixctl` does not install it. It never prints a file name, a path,
+`cargo install pixctl` does not install it. It never prints a file name, a path,
 image content or a line per image. Its output holds totals only, so the result
 can be shared when the images cannot.
 

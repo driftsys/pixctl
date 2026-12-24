@@ -118,8 +118,7 @@ failed: read_failed 1
 - Repository guard: before anything is read, `DIR` is canonicalized and refused
   when it is the repository root (`CARGO_MANIFEST_DIR`, canonicalized) or inside
   it, with
-  `DIR is inside the pixctl repository; keep private images outside
-  it`.
+  `DIR is inside the pixctl repository; keep private images outside it`.
 - The recipe is silent (`@`), so it does not echo the arguments.
 - `main` installs an empty panic hook, because a panic message names a source
   path. Both modes catch panics with `survey::guarded` and report fixed text. In

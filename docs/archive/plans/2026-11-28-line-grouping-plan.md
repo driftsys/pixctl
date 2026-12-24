@@ -54,8 +54,7 @@ small horizontal gap, so a line has a horizontal extent too.
 
 - Produces: `struct Glyph { left: u32, right: u32, top: u32, bottom: u32 }`
   (replaces `Span` as the output of `glyph_spans`;
-  `fn glyph_spans(img:
-  &GrayImage) -> Vec<Glyph>`). `pub const MIN_FILL: f32`
+  `fn glyph_spans(img: &GrayImage) -> Vec<Glyph>`). `pub const MIN_FILL: f32`
   and `pub const MAX_HEIGHT_RATIO: f32`.
 
 - [ ] **Step 1: Record the baseline.** Run
@@ -106,8 +105,7 @@ small horizontal gap, so a line has a horizontal extent too.
 
 - Consumes: `Glyph` and `glyph_spans` from Task 1.
 - Produces: `fn group_lines(glyphs: &[Glyph]) -> Vec<Glyph>` (a line is a
-  `Glyph`-shaped box). `pub const MIN_OVERLAP: f32`, `pub const MAX_GAP:
-  f32`.
+  `Glyph`-shaped box). `pub const MIN_OVERLAP: f32`, `pub const MAX_GAP: f32`.
 
 - [ ] **Step 1: Write the failing tests:**
 
