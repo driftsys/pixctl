@@ -133,8 +133,7 @@ is given.
   confidence is `high` and `lines`/`glyphs` are `0`. Rules are kebab-case.
   `path` is written with invalid UTF-8 replaced by U+FFFD, so one path never
   stops the output. `summary` is
-  `{images, icon, unchanged, upscale, too_small,
-  oversize}`, counted over the
+  `{images, icon, unchanged, upscale, too_small, oversize}`, counted over the
   results.
 - Plain: one line per image, with the font shown as `<px>px` or `?px`, ending
   with `via=<name>` for a converted input, then

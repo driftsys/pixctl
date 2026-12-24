@@ -118,11 +118,9 @@ px = 13.0
 - With no confident result, the error and rate lines print `n/a` and the exit
   code is `1`: the run cannot show that the limit is met.
 - The `K` interval is the intersection of
-  `[(label − 1.5) ÷ h, (label + 1.5) ÷
-  h]` over images with a detected line,
+  `[(label − 1.5) ÷ h, (label + 1.5) ÷ h]` over images with a detected line,
   where `h = px ÷ K`. The tolerance is fixed at 1.5 px (AD-0011). An empty
-  intersection prints `none (no single K
-  fits)`. The line also prints how many
+  intersection prints `none (no single K fits)`. The line also prints how many
   images it used. It never changes the exit code.
 
 ## Output

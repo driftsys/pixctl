@@ -48,9 +48,7 @@ pixctl specifics (agent calls, delegated by the user):
   and `write_failed` (the output file cannot be written).
 - `inspect`: `results` holds the current report objects, unchanged. `summary` is
   `{images, icon, unchanged, upscale, too_small, oversize}`. The text output
-  ends with
-  `N images: a icon, b unchanged, c upscale, d too-small,
-  e oversize`.
+  ends with `N images: a icon, b unchanged, c upscale, d too-small, e oversize`.
 - `check`: `results` holds one object per image,
   `{path, status, checks:[{check, status, detail}]}`. The image status is the
   worst of its checks, ordered fail > review > pass. `summary` is

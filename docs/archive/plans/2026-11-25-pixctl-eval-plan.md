@@ -74,15 +74,12 @@ survey), both `[dev-dependencies]`; test images from `tests/support`.
 - Produces:
   - `error::EvalError` — enum with `Display` giving fixed text only:
     `BadEntry { index: usize, reason: &'static str }` →
-    `entry {index}:
-    {reason}`; `BadToml { line: Option<usize> }` →
-    `manifest: invalid TOML at
-    line {line}` (or `manifest: invalid TOML`);
+    `entry {index}: {reason}`; `BadToml { line: Option<usize> }` →
+    `manifest: invalid TOML at line {line}` (or `manifest: invalid TOML`);
     `EmptyManifest` → `manifest: no entries`; `CannotReadManifest` →
     `manifest: cannot be read`; `CannotReadImage { index: usize }` →
     `entry {index}: cannot read image`; `DirInsideRepository` →
-    `DIR is inside the pixctl repository; keep
-    private images outside it`;
+    `DIR is inside the pixctl repository; keep private images outside it`;
     `CannotReadDir` → `DIR cannot be read`. Entry indexes are 1-based.
   - `manifest::Entry { file: PathBuf, label_px: f32 }`
   - `manifest::parse(text: &str) -> Result<Vec<Entry>, EvalError>`
@@ -113,8 +110,7 @@ survey), both `[dev-dependencies]`; test images from `tests/support`.
 
 - [ ] **Step 4: Implement `EvalError` and `parse`.** Deserialize
       `{ image: Vec<RawEntry> }` with
-      `RawEntry { file: String, px: Option<f32>,
-  pt: Option<f32>, scale: Option<f32> }`
+      `RawEntry { file: String, px: Option<f32>, pt: Option<f32>, scale: Option<f32> }`
       and `#[serde(default)]` for the list; validate per entry; take the line
       from `toml::de::Error::span()` by counting newlines in `text` up to the
       span start.
@@ -135,8 +131,7 @@ survey), both `[dev-dependencies]`; test images from `tests/support`.
 - Consumes: nothing from Task 1.
 - Produces:
   - `metrics::Sample { label_px: f32, est_px: Option<f32>, confident: bool }`
-  - `metrics::Accuracy { images: usize, confident: usize, mean: Option<f32>,
-    p95: Option<f32>, wrong: usize }`
+  - `metrics::Accuracy { images: usize, confident: usize, mean: Option<f32>, p95: Option<f32>, wrong: usize }`
   - `metrics::accuracy(samples: &[Sample]) -> Accuracy`
   - `metrics::KInterval { used: usize, range: Option<(f32, f32)> }`
   - `metrics::k_interval(samples: &[Sample], k: f32) -> KInterval`
@@ -184,21 +179,18 @@ not) and intersects `[(label − 1.5)/h, (label + 1.5)/h]`.
 **Interfaces:**
 
 - Consumes: `manifest::parse`,
-  `metrics::{Sample, accuracy, k_interval,
-  report}`, `error::EvalError`;
+  `metrics::{Sample, accuracy, k_interval, report}`, `error::EvalError`;
   `pixctl::load::{load, flatten_to_gray}`,
   `pixctl::font::{estimate, Confidence, K}`.
 - Produces:
-  `fn run(args: &[OsString], out: &mut impl Write, err: &mut impl
-  Write) -> i32`;
+  `fn run(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> i32`;
   `fn inside_repository(dir: &Path) -> bool`. `main` calls `run` with
   `std::env::args_os().skip(1)` and exits with its code. Task 4 adds the survey
   branch to `run` when no manifest is given.
 
 - [ ] **Step 1: Write the failing tests in `main.rs`.** Test images are rendered
       with `tests/support`
-      (`#[path = "../../tests/support/mod.rs"]
-  mod support;` inside
+      (`#[path = "../../tests/support/mod.rs"] mod support;` inside
       `#[cfg(test)]`) and saved as PNG in a `TempDir` outside the repository;
       the manifest is written to the same `TempDir`.
 
@@ -245,17 +237,14 @@ not) and intersects `[(label − 1.5)/h, (label + 1.5)/h]`.
   `pixctl::font::{estimate, usable_px}`, `pixctl::rule::{plan, Rule}`.
 - Produces:
   - `survey::collect(dir: &Path) -> Result<(Vec<PathBuf>, usize), EvalError>` —
-    the image paths (extensions
-    `png jpg jpeg gif bmp tif tiff webp emf
-    wmf`, any case) and the count of
-    skipped `.svg` files; walks recursively without following symbolic links.
-  - `survey::Survey { images: usize, confident: usize, rules: [usize; 5],
-    failed: BTreeMap<&'static str, usize>, skipped_svg: usize }`
+    the image paths (extensions `png jpg jpeg gif bmp tif tiff webp emf wmf`,
+    any case) and the count of skipped `.svg` files; walks recursively without
+    following symbolic links.
+  - `survey::Survey { images: usize, confident: usize, rules: [usize; 5], failed: BTreeMap<&'static str, usize>, skipped_svg: usize }`
   - `survey::run(paths: &[PathBuf], progress: &mut impl Write) -> Survey` —
     parallel with `rayon`; the rule uses
-    `plan(w, h, usable_px(px,
-    confidence))`, as `inspect` does; a load
-    `Failure` adds 1 to `failed[failure.code]`.
+    `plan(w, h, usable_px(px, confidence))`, as `inspect` does; a load `Failure`
+    adds 1 to `failed[failure.code]`.
   - `survey::report(s: &Survey) -> String`
 
 - [ ] **Step 1: Write the failing tests:**
@@ -276,10 +265,8 @@ not) and intersects `[(label − 1.5)/h, (label + 1.5)/h]`.
 
 - [ ] **Step 3: Implement `collect`, `run`, `report`, and the `main.rs`
       branch.** Report lines: `images: N (skipped SVG: S)`,
-      `confident: C
-  (x.x %)`, one line
-      `rules: icon a, unchanged b, upscale c, too-small d,
-  oversize e`, and
+      `confident: C (x.x %)`, one line
+      `rules: icon a, unchanged b, upscale c, too-small d, oversize e`, and
       `failed: read_failed n, unsupported_type m, ...` (or `failed: 0`).
       Progress: `\r{done}/{total}` to `err` every 100 images and at the end,
       then a newline.

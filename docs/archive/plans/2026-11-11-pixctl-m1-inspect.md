@@ -92,28 +92,23 @@ Most likely to bite first; each line is pinned by a test in the named task.
 **Interfaces:**
 
 - Produces:
-  `pixctl::contract::{COLUMN: u32 = 800, MIN_FONT_PX: u32 = 11,
-TARGET_FONT_PX: u32 = 12, PADDING: u32 = 16, FRAME: u32 = 1, FRAME_COLOUR:
-[u8; 3] = [0xd0, 0xd7, 0xde], ICON_MAX: u32 = 64, CONTENT_WIDTH: u32}`
+  `pixctl::contract::{COLUMN: u32 = 800, MIN_FONT_PX: u32 = 11, TARGET_FONT_PX: u32 = 12, PADDING: u32 = 16, FRAME: u32 = 1, FRAME_COLOUR: [u8; 3] = [0xd0, 0xd7, 0xde], ICON_MAX: u32 = 64, CONTENT_WIDTH: u32}`
   where `CONTENT_WIDTH = COLUMN - 2 * (PADDING + FRAME)`.
 
 - [ ] **Step 1: Failing test** `content_width_is_766` in `src/contract.rs`:
       `assert_eq!(CONTENT_WIDTH, 766)` and
-      `assert_eq!(FRAME_COLOUR, [208, 215,
-222])`.
+      `assert_eq!(FRAME_COLOUR, [208, 215, 222])`.
 - [ ] **Step 2:** Run `cargo test --lib contract` → fails (module missing).
 - [ ] **Step 3:** Add `src/lib.rs` declaring `pub mod contract;` (later tasks
       add their modules there), move the CLI module into the library
       (`pub mod cli;`), and have `main.rs` call `pixctl::cli`. Add dependencies
       with exact major versions: `image = "0.25"`, `imageproc = "0.27"`,
-      `serde = { version = "1",
-features = ["derive"] }`, `serde_json = "1"`;
+      `serde = { version = "1", features = ["derive"] }`, `serde_json = "1"`;
       dev: `ab_glyph = "0.2"`, `tempfile = "3"`. Commit `Cargo.lock`.
 - [ ] **Step 4:** `cargo test --locked` → all pass, including the existing
       `tests/cli.rs`.
 - [ ] **Step 5: Commit**
-      `feat(inspect): add contract constants and library
-skeleton` (deps in the
+      `feat(inspect): add contract constants and library skeleton` (deps in the
       same commit; scope `inspect`).
 
 ### Task 2: `load.rs` — decode to RGBA8
@@ -181,8 +176,7 @@ skeleton` (deps in the
   - `fn photo_like(w: u32, h: u32, seed: u64) -> GrayImage` — sum of a few
     low-frequency sine gradients plus mild noise (no text-like components).
 - Em conversion (decision 4):
-  `PxScale::from(em_px * font.height_unscaled() /
-font.units_per_em().unwrap())`,
+  `PxScale::from(em_px * font.height_unscaled() / font.units_per_em().unwrap())`,
   so `em_px` is the CSS-like em size.
 
 - [ ] **Step 1:** Copy `DejaVuSans.ttf` and `LICENSE-DejaVu.txt` from
@@ -212,8 +206,7 @@ font.units_per_em().unwrap())`,
 
 - Consumes: `tests/support` (Task 3).
 - Produces: `pub enum Confidence { High, Low }` (serde `lowercase`),
-  `pub struct FontEstimate { pub px: Option<f32>, pub confidence: Confidence,
-pub lines: usize, pub glyphs: usize }`,
+  `pub struct FontEstimate { pub px: Option<f32>, pub confidence: Confidence, pub lines: usize, pub glyphs: usize }`,
   `pub fn estimate(img: &image::GrayImage) -> FontEstimate`, `pub const K: f32`
   (calibrated), plus the confidence thresholds as consts (`MIN_LINES = 3`,
   `MIN_GLYPHS = 20`, `MAX_CV = 0.35` start values). No component →
@@ -267,11 +260,9 @@ overlap into lines (line height = min top to max bottom of its members) →
     `rule::plan(w: u32, h: u32, font_px: Option<f32>) -> Plan` (pure; alpha does
     not influence the rule in M1, so it is not a parameter).
   - `inspect::Report` (serde `Serialize`): `path`, `width`, `height`, `alpha`,
-    `font { px: Option<f32>, confidence, lines, glyphs, source: "estimate" |
-"override" }`,
+    `font { px: Option<f32>, confidence, lines, glyphs, source: "estimate" | "override" }`,
     `rule`, `factor`, `output_width`.
-  - `inspect::run(images: &[PathBuf], json: bool, font_px: Option<f32>, out:
-&mut impl Write, err: &mut impl Write) -> i32`
+  - `inspect::run(images: &[PathBuf], json: bool, font_px: Option<f32>, out: &mut impl Write, err: &mut impl Write) -> i32`
     — returns `0`, or `2` if any file failed.
   - CLI: `--font-px <F>` accepts a finite `f32` > 0 only (clap `value_parser`).
 
@@ -279,8 +270,7 @@ overlap into lines (line height = min top to max bottom of its members) →
 `Low`-confidence estimate unless `--font-px` was given. Rules, in order:
 `max(w,h) ≤ 64` → `Icon`, factor 1, width `w`. `w > 766` → `Oversize`, factor 1.
 Font `None` or font ≥ 11 → `Unchanged`, factor 1. Otherwise
-`needed = min(766 ÷
-w, 12 ÷ font)`; choose the smallest of {1.5, 2} that is ≥
+`needed = min(766 ÷ w, 12 ÷ font)`; choose the smallest of {1.5, 2} that is ≥
 `needed` (2 when `needed > 2`); if `w × chosen > 766` fall back to 1.5; if
 `w × 1.5 > 766` → `TooSmall`, factor 1; if `font × chosen < 11` → `TooSmall`,
 factor 1; else `Upscale`.
@@ -309,16 +299,13 @@ factor 1; else `Upscale`.
     → parsed JSON array of 1 with the keys above, `font.source == "estimate"`,
     `font.px` within ±1.5 of 14, `rule == "unchanged"`.
   - `font_px_override`: `--font-px 8` on a 300-wide image →
-    `source ==
-"override"`, `rule == "upscale"`, `factor == 1.5`.
+    `source == "override"`, `rule == "upscale"`, `factor == 1.5`.
   - `plain_output_has_one_line_per_image`: without `--json`, the line contains
     the path, `WxH`, and the rule.
-  - Review Focus 2: `fully_transparent_png`: `alpha == true`, `font.px ==
-null`,
+  - Review Focus 2: `fully_transparent_png`: `alpha == true`, `font.px == null`,
     `confidence == "low"`, exit `0`.
   - Review Focus 3: `bad_file_among_good_ones`: args
-    `good.png corrupt.png
-missing.png a.emf good2.png` → exit `2`; stdout JSON
+    `good.png corrupt.png missing.png a.emf good2.png` → exit `2`; stdout JSON
     has 2 entries; stderr names each of the 3 bad files.
   - Review Focus 5: `font_px_rejects_zero_negative_and_text`: `0`, `-3`, `abc` →
     exit `2`, stderr non-empty.
