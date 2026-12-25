@@ -36,12 +36,12 @@ whether the image is readable.
 
 ## Fix a failure
 
-| Check           | Fix                                                                                                             |
-| --------------- | --------------------------------------------------------------------------------------------------------------- |
-| `width`         | See "Too wide" below. `fit` does not make an image smaller.                                                     |
-| `min-font-size` | Get the image again with larger text or less content. See "Too wide" below when the image is wider than 800 px. |
-| `opaque`        | Run `pixctl fit`. It puts the image on white. Look at the result: light text can disappear.                     |
-| `framed`        | Run `pixctl fit` on the original, not on a file that is already fitted.                                         |
+| Check           | Fix                                                                                                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `width`         | See "Too wide" below. `fit` does not make an image smaller.                                                                                                                                         |
+| `min-font-size` | If all the text looks readable, see "`min-font-size` fails" below first. Otherwise, get the image again with larger text or less content. See "Too wide" below when the image is wider than 800 px. |
+| `opaque`        | Run `pixctl fit`. It puts the image on white. Look at the result: light text can disappear.                                                                                                         |
+| `framed`        | Run `pixctl fit` on the original, not on a file that is already fitted.                                                                                                                             |
 
 - **Too wide:** `inspect` prints the width and the font size of the original.
   Calculate `font size × 766 ÷ width`.
@@ -57,19 +57,22 @@ whether the image is readable.
 - **`REVIEW`:** the font size is not certain, or some smaller text can be below
   11 px. Look at the fitted image and report what you see. `check` exits 0 for a
   `REVIEW`, but 1 with `--strict`, which a CI job can use.
-- **`min-font-size` fails, but the text looks readable:** `pixctl` reads fonts
-  with short letters, such as Calibri and Consolas, up to 20 % too small, so
-  text of 11 or 12 px can fail. Look for the real font size in the source of the
-  image.
-  - You find it: run `check` again with `--font-px`, and accept its result, also
-    a `FAIL`. Report the size, where you found it, and the result without the
-    option: a CI job that does not use the option still fails.
+- **`min-font-size` fails, but all the text looks readable:** `pixctl` reads
+  fonts with short letters, such as Calibri and Consolas, too small, often by 10
+  to 20 %. Look for the font sizes in the source of the image, and take the
+  smallest size that the image shows.
+  - You find it: run `check` on this image alone with `--font-px`, and accept
+    its result, also a `FAIL`. After a `PASS`, the image is finished. Report the
+    size, where you found it, and that `check` without the option still fails,
+    for example in a CI job.
   - You do not find it: the `FAIL` stays. Report that the text looks readable to
     you, and ask the user for the font size.
 - **`--font-px`:** it takes the font size that is set in the source of the image
   (not the height of a letter), in pixels of the file that you pass. If the
-  image was scaled, scale the number too. Never pass a size that you estimated
-  from the image or chose to get a `PASS`.
+  image was scaled, scale the number too. It replaces the measurement of every
+  image in the command, and smaller text is then not checked. Never pass a size
+  that you estimated from the image or chose to get a `PASS`, and never add the
+  option to a command that checks other images.
 - **EMF and WMF:** `pixctl` needs Inkscape or LibreOffice to read them.
 
 For an SVG file, use [`diagctl`](https://github.com/driftsys/diagctl).
