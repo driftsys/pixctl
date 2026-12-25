@@ -36,11 +36,12 @@ of its glyphs, minus the highest top row, plus one. The estimate is the median
 ascent of the text lines × `K`. The variation of the ascents is what the
 confidence rule tests.
 
-`K` is the midpoint of the interval of `K` values that keeps every synthetic
-fixture within ±1.5 px of its em size, rounded to 3 decimals. On these fixtures
-(DejaVu, Liberation and Noto Sans; 11, 14, 20 and 24 px; normal and inverted)
-the interval is 1.3214–1.3421, so `K = 1.332`. The calibration table is kept in
-the `K` doc comment in [`src/font.rs`](../../src/font.rs).
+`K` is the midpoint of the interval of `K` values that keeps every calibration
+fixture (the text of a known size that the tests render) within ±1.5 px of its
+em size, rounded to 3 decimals. On these fixtures (DejaVu, Liberation and Noto
+Sans; 11, 14, 20 and 24 px; normal and inverted) the interval is 1.3214–1.3421,
+so `K = 1.332`. The calibration table is kept in the `K` doc comment in
+[`src/font.rs`](../../src/font.rs).
 
 ## Consequences
 
@@ -56,7 +57,7 @@ the `K` doc comment in [`src/font.rs`](../../src/font.rs).
   0.7 px wrong. Consolas reads up to 1.3 px too small, and Calibri 0.7 to 3.0 px
   too small. So readable Calibri text of 11 and 12 px, and one of two Consolas
   images of 12 px, read below the 11 px limit. Without Calibri, `K` values from
-  1.312 to 1.393 keep every estimate within ±1.5 px, which includes 1.332. With
+  1.313 to 1.392 keep every estimate within ±1.5 px, which includes 1.332. With
   Calibri, no `K` does.
 - No `K` corrects this, because the image does not show which font it has:
   Calibri of 11 px has the same x-height and ascent in pixel rows as Segoe UI of

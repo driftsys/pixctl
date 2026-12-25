@@ -106,7 +106,7 @@ fn estimates_are_as_recorded() {
     }
 }
 
-/// What AD-0011 says about the recorded estimates.
+/// AD-0011 names the readable screenshots that read below the limit.
 #[test]
 fn readable_text_below_the_limit_is_calibri_or_consolas() {
     const LIMIT: f32 = MIN_FONT_PX as f32;
