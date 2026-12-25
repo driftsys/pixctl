@@ -4,7 +4,8 @@ $here = $PSScriptRoot
 $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
 $userData = Join-Path ([IO.Path]::GetTempPath()) 'pixctl-screenshots'
 foreach ($font in 'segoeui', 'calibri', 'consola', 'tahoma', 'verdana', 'arial') {
-    # Without the font, Edge would use another one and the label would be wrong.
+    # Without the font, Edge would use another one, and the results per font
+    # would be wrong.
     if (-not (Test-Path "$env:windir\Fonts\$font.ttf")) { throw "missing font: $font.ttf" }
 }
 foreach ($shot in Import-Csv "$here\shots.csv") {

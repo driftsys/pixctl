@@ -9,7 +9,8 @@ enlarged.
 - `shots.csv`: the window size and the display scale of each screenshot.
 - `png/`: the screenshots.
 - `manifest.toml`: the exact text size in pixels, in the format that `just eval`
-  reads. It is the CSS font size times the display scale.
+  reads. It is the CSS font size times the display scale. `just eval` refuses a
+  folder inside the repository, so copy this folder to another place first.
 
 The pages and the screenshots are part of this project and have its licence. The
 fonts are not in the repository, and this folder is not in the published crate.
@@ -33,7 +34,7 @@ confidence.
 | Consolas                         | 5      | -1.3 to 0.0 px       |
 | Calibri                          | 5      | -3.0 to -0.7 px      |
 
-Two of the 20 estimates are more than 2 px wrong, both for Calibri. That is above
-the 2 % limit of the diagram corpus, but this set is small and was chosen to
-cover fonts, so it is not an accuracy gate. AD-0011 explains why Calibri and
+Two of the 20 estimates are more than 2 px wrong, both for Calibri. That is
+above the 2 % limit of the diagram corpus, but this set is small and was chosen
+to cover fonts, so it is not an accuracy gate. AD-0011 explains why Calibri and
 Consolas read too small and why `K` stays the same.

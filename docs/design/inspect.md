@@ -154,7 +154,9 @@ is given.
   and speckle images, and a time limit on an image with 100,000 components.
   `tests/diagram_corpus.rs` is the accuracy gate: on the diagram corpus, fewer
   than 2 % of the confident estimates may be wrong by more than 2 px, and at
-  least 250 images must be confident. `tests/inspect.rs` covers the command, the
-  envelope, blank and transparent images, and mixed valid and failing inputs.
+  least 250 images must be confident. `tests/screenshots.rs` records the
+  estimates on 20 screenshots with exact labels. `tests/inspect.rs` covers the
+  command, the envelope, blank and transparent images, and mixed valid and
+  failing inputs.
 - Unit tests in `src/font.rs` cover the glyph filters and the line grouping on
   synthetic blocks.

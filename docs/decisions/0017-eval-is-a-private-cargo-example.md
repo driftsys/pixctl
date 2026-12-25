@@ -30,7 +30,7 @@ a separate change with its own record. Details are in
 Running the evaluation needs a Rust toolchain and a checkout. The release build
 gains no dependency. A public diagram corpus with exact labels exists in
 `tests/fixtures/diagrams`, with an accuracy gate in `tests/diagram_corpus.rs`;
-the open-licence set of real screenshots in issue #9 is still open.
+`tests/fixtures/screenshots` has 20 screenshots with exact labels, of pages made
+for the test.
 
-Partially satisfies: [pixctl#9](https://github.com/driftsys/pixctl/issues/9);
-the open-licence real-screenshot set stays open there.
+Partially satisfies: [pixctl#9](https://github.com/driftsys/pixctl/issues/9).
