@@ -13,7 +13,9 @@ categories = ["command-line-utilities"]
 exclude = [
   "tests/fonts",
   "tests/fixtures/diagrams",
+  "tests/fixtures/screenshots",
   "tests/diagram_corpus.rs",
+  "tests/screenshots.rs",
   "tests/skill.rs",
   "tests/support",
   "tests/font_accuracy.rs",

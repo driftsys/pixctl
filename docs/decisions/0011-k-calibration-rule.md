@@ -49,8 +49,18 @@ is kept in the `K` doc comment in [`src/font.rs`](../../src/font.rs).
 - One pixel row is 1.332 px. Text of exactly 11 px measures 8 to 9 rows, so it
   can pass or fail the 11 px limit.
 - `K` assumes a font whose ascenders are about 0.75 em high. Fonts with shorter
-  ascenders, such as Courier New or Calibri, read too small: Courier New by
-  about 20 % in normal sentences.
+  ascenders, such as Courier New, Calibri or Consolas, read too small: Courier
+  New by about 20 % in normal sentences.
+- On [20 screenshots](../../tests/fixtures/screenshots/README.md) with exact
+  sizes from Edge on Windows, Segoe UI, Tahoma, Verdana and Arial read at most
+  0.7 px wrong. Consolas reads up to 1.3 px too small, and Calibri 0.7 to 3.0 px
+  too small. So readable Calibri text of 11 and 12 px, and one of two Consolas
+  images of 12 px, read below the 11 px limit.
+- No `K` corrects this, because the image does not show which font it has:
+  Calibri of 11 px has the same x-height and ascent in pixel rows as Segoe UI of
+  9 px. A larger `K`, or a review for readings just below the limit, would
+  accept text that is really too small. A wrong failure is visible, and
+  `--font-px` corrects it; a wrong pass is not visible.
 - A line with no capital, ascender or digit has only its x-height above the
   baseline. When most lines are like that, the text reads too small: about 20 to
   30 % in the three fixture faces and up to about 40 % in Courier New. The line

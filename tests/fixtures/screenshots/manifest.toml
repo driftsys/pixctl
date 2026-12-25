@@ -1,0 +1,79 @@
+[[image]]
+file = "png/settings-dialog.png"
+px = 12.0
+
+[[image]]
+file = "png/error-dialog.png"
+px = 14.0
+
+[[image]]
+file = "png/issue-list.png"
+px = 14.0
+
+[[image]]
+file = "png/file-list.png"
+px = 9.0
+
+[[image]]
+file = "png/test-report-dark.png"
+px = 13.0
+
+[[image]]
+file = "png/properties-scaled.png"
+px = 18.0
+
+[[image]]
+file = "png/requirements-table.png"
+px = 12.0
+
+[[image]]
+file = "png/memo.png"
+px = 14.0
+
+[[image]]
+file = "png/schedule.png"
+px = 11.0
+
+[[image]]
+file = "png/slide-text.png"
+px = 18.0
+
+[[image]]
+file = "png/budget-scaled.png"
+px = 15.0
+
+[[image]]
+file = "png/source-code.png"
+px = 14.0
+
+[[image]]
+file = "png/source-code-dark.png"
+px = 12.0
+
+[[image]]
+file = "png/build-log-dark.png"
+px = 13.0
+
+[[image]]
+file = "png/config-diff.png"
+px = 12.0
+
+[[image]]
+file = "png/terminal-small.png"
+px = 10.0
+
+[[image]]
+file = "png/old-tool-options.png"
+px = 11.0
+
+[[image]]
+file = "png/signal-list.png"
+px = 13.0
+
+[[image]]
+file = "png/help-page.png"
+px = 12.0
+
+[[image]]
+file = "png/web-form.png"
+px = 16.0

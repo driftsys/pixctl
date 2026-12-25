@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>source-code</title>
+<style>
+body { font: 14px "Consolas"; margin: 16px; color: #1a1a1a; background: #fff; }
+button, input, pre { font: inherit; color: inherit; background: #fff; border: 1px solid #bbb; padding: 4px 10px; }
+pre { border: 0; padding: 0; line-height: 1.4; }
+table { border-collapse: collapse; }
+td, th { border: 1px solid #bbb; padding: 5px 10px; text-align: left; }
+.form { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; align-items: center; }
+</style>
+<pre>fn read_limit(text: &str) -> Result&lt;f32, Error&gt; {
+    let value = text.trim().parse::&lt;f32&gt;()?;
+    if value &lt;= 0.0 {
+        return Err(Error::NotPositive(value));
+    }
+    Ok(value)
+}</pre>
+</html>

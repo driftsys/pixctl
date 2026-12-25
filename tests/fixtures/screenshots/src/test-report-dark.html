@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>test-report-dark</title>
+<style>
+body { font: 13px "Segoe UI"; margin: 16px; color: #e4e4e4; background: #1e1e1e; }
+button, input, pre { font: inherit; color: inherit; background: #2b2b2b; border: 1px solid #555; padding: 4px 10px; }
+pre { border: 0; padding: 0; line-height: 1.4; }
+table { border-collapse: collapse; }
+td, th { border: 1px solid #555; padding: 5px 10px; text-align: left; }
+.form { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; align-items: center; }
+</style>
+<table><tr><th>Test</th><th>Result</th><th>Time</th></tr>
+<tr><td>Cold start at low voltage</td><td>Passed</td><td>1.42 s</td></tr>
+<tr><td>Restart after power loss</td><td>Passed</td><td>2.08 s</td></tr>
+<tr><td>Speed signal is missing</td><td>Failed</td><td>0.77 s</td></tr>
+<tr><td>Door opens while driving</td><td>Passed</td><td>0.93 s</td></tr></table><p>4 tests, 3 passed, 1 failed</p>
+
+</html>
