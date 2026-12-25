@@ -57,10 +57,19 @@ whether the image is readable.
 - **`REVIEW`:** the font size is not certain, or some smaller text can be below
   11 px. Look at the fitted image and report what you see. `check` exits 0 for a
   `REVIEW`, but 1 with `--strict`, which a CI job can use.
-- **`--font-px`:** use it only when you know the font size, as set in the source
-  of the image (not the height of a letter), in pixels of the file that you
-  pass. If the image was scaled, scale the number too. Never use it to turn a
-  `FAIL` into a `PASS`.
+- **`min-font-size` fails, but the text looks readable:** `pixctl` reads fonts
+  with short letters, such as Calibri and Consolas, up to 20 % too small, so
+  text of 11 or 12 px can fail. Look for the real font size in the source of the
+  image.
+  - You find it: run `check` again with `--font-px`, and accept its result, also
+    a `FAIL`. Report the size, where you found it, and the result without the
+    option: a CI job that does not use the option still fails.
+  - You do not find it: the `FAIL` stays. Report that the text looks readable to
+    you, and ask the user for the font size.
+- **`--font-px`:** it takes the font size that is set in the source of the image
+  (not the height of a letter), in pixels of the file that you pass. If the
+  image was scaled, scale the number too. Never pass a size that you estimated
+  from the image or chose to get a `PASS`.
 - **EMF and WMF:** `pixctl` needs Inkscape or LibreOffice to read them.
 
 For an SVG file, use [`diagctl`](https://github.com/driftsys/diagctl).
