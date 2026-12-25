@@ -58,13 +58,13 @@ whether the image is readable.
   11 px. Look at the fitted image and report what you see. `check` exits 0 for a
   `REVIEW`, but 1 with `--strict`, which a CI job can use.
 - **`min-font-size` fails, but all the text looks readable:** `pixctl` reads
-  fonts with short letters, such as Calibri and Consolas, too small, often by 10
-  to 20 %. Look for the font sizes in the source of the image, and take the
-  smallest size that the image shows.
+  fonts with short letters, such as Calibri and Consolas, too small: Calibri
+  often by 10 to 20 %, Consolas usually by less. Look for the font sizes in the
+  source of the image, and take the smallest size that the image shows.
   - You find it: run `check` on this image alone with `--font-px`, and accept
-    its result, also a `FAIL`. After a `PASS`, the image is finished. Report the
-    size, where you found it, and that `check` without the option still fails,
-    for example in a CI job.
+    its result, also a `FAIL`. The image is finished when this command exits 0.
+    Report the size, where you found it, and that `check` without the option
+    still fails, for example in a CI job.
   - You do not find it: the `FAIL` stays. Report that the text looks readable to
     you, and ask the user for the font size.
 - **`--font-px`:** it takes the font size that is set in the source of the image
