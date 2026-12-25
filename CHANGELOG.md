@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.1.3] (2026-12-25)
+
+### Features
+
+- **docs:** add an agent skill for pixctl ([#21]) ([b6c971f])
+
+### Documentation
+
+- **repo:** format with prim 0.11 ([#23]) ([3a4d2c9])
+- **docs:** remove an old version number from the README ([#22]) ([c3b4c8a])
+
+### Bug Fixes
+
+- **docs:** tell agents what to do when Calibri reads too small ([#26])
+  ([856694b]), refs [#9]
+
+[0.1.3]: https://github.com/driftsys/pixctl/compare/v0.1.2...v0.1.3
+[b6c971f]: https://github.com/driftsys/pixctl/commit/b6c971f
+[#21]: https://github.com/driftsys/pixctl/issues/21
+[3a4d2c9]: https://github.com/driftsys/pixctl/commit/3a4d2c9
+[#23]: https://github.com/driftsys/pixctl/issues/23
+[c3b4c8a]: https://github.com/driftsys/pixctl/commit/c3b4c8a
+[#22]: https://github.com/driftsys/pixctl/issues/22
+[856694b]: https://github.com/driftsys/pixctl/commit/856694b
+[#26]: https://github.com/driftsys/pixctl/issues/26
+[#9]: https://github.com/driftsys/pixctl/issues/9
+
 ## [0.1.2] (2026-12-22)
 
 ### Bug Fixes
