@@ -60,7 +60,8 @@ it. The WMF fixture `tests/fixtures/rect.wmf` was built by hand from the WMF
 specification (see the comment in `tests/convert.rs`).
 
 CI (`.github/workflows/ci.yml`) runs only `just` recipes. Releases are built by
-cargo-dist (`release.yml`) on a `v*` tag.
+cargo-dist (`release.yml`) on a `v*` tag; `publish-crate.yml` then publishes the
+crate to crates.io.
 
 ## Agent skill
 
