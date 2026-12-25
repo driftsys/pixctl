@@ -8,12 +8,14 @@ repository = "https://github.com/driftsys/pixctl"
 readme = "README.md"
 keywords = ["cli", "image", "png", "markdown", "documentation"]
 categories = ["command-line-utilities"]
-# The test fonts, the diagram corpus and the tests and generators that use them
-# are not published.
+# The test fonts, the diagram corpus, the screenshots, and the tests and
+# generators that use them are not published.
 exclude = [
   "tests/fonts",
   "tests/fixtures/diagrams",
+  "tests/fixtures/screenshots",
   "tests/diagram_corpus.rs",
+  "tests/screenshots.rs",
   "tests/skill.rs",
   "tests/support",
   "tests/font_accuracy.rs",

@@ -36,21 +36,35 @@ of its glyphs, minus the highest top row, plus one. The estimate is the median
 ascent of the text lines × `K`. The variation of the ascents is what the
 confidence rule tests.
 
-`K` is the midpoint of the interval of `K` values that keeps every exact-size
-fixture within ±1.5 px of its em size, rounded to 3 decimals. On the synthetic
-fixtures (DejaVu, Liberation and Noto Sans; 11, 14, 20 and 24 px; normal and
-inverted) the interval is 1.3214–1.3421, so `K = 1.332`. The calibration table
-is kept in the `K` doc comment in [`src/font.rs`](../../src/font.rs).
+`K` is the midpoint of the interval of `K` values that keeps every calibration
+fixture (the text of a known size that the tests render) within ±1.5 px of its
+em size, rounded to 3 decimals. On these fixtures (DejaVu, Liberation and Noto
+Sans; 11, 14, 20 and 24 px; normal and inverted) the interval is 1.3214–1.3421,
+so `K = 1.332`. The calibration table is kept in the `K` doc comment in
+[`src/font.rs`](../../src/font.rs).
 
 ## Consequences
 
 - On four real Windows dialogs with 12 px text, all four read 12.0 px. The line
   box gave 10.4 px on two of them.
-- One pixel row is 1.332 px. Text of exactly 11 px measures 8 to 9 rows, so it
-  can pass or fail the 11 px limit.
+- One pixel row is 1.332 px. In the three fixture faces, text of exactly 11 px
+  measures 8 to 9 rows, so it can pass or fail the 11 px limit.
 - `K` assumes a font whose ascenders are about 0.75 em high. Fonts with shorter
-  ascenders, such as Courier New or Calibri, read too small: Courier New by
-  about 20 % in normal sentences.
+  ascenders, such as Courier New, Calibri or Consolas, read too small: Courier
+  New by about 20 % in normal sentences.
+- On [20 screenshots](../../tests/fixtures/screenshots/README.md) with exact
+  sizes from Edge on Windows, Segoe UI, Tahoma, Verdana and Arial read at most
+  0.7 px wrong. Consolas reads up to 1.3 px too small, and Calibri 0.7 to 3.0 px
+  too small. So readable Calibri text of 11 and 12 px, and one of two Consolas
+  images of 12 px, read below the 11 px limit. Without Calibri, `K` values from
+  1.313 to 1.392 keep every estimate within ±1.5 px, which includes 1.332. With
+  Calibri, no `K` does.
+- No `K` corrects this, because the image does not show which font it has:
+  Calibri of 11 px has the same x-height and ascent in pixel rows as Segoe UI of
+  9 px, and Calibri of 12 px has the ascent of many images of 10 px in the
+  diagram corpus. A larger `K`, or a review for readings just below the limit,
+  would accept such small text too. A wrong failure is visible, and `--font-px`
+  corrects it; a wrong pass is not visible.
 - A line with no capital, ascender or digit has only its x-height above the
   baseline. When most lines are like that, the text reads too small: about 20 to
   30 % in the three fixture faces and up to about 40 % in Courier New. The line

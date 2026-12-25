@@ -11,8 +11,9 @@ The font estimate is tuned on synthetic text only. `just eval` measures it on a
 folder of private images that cannot be committed, and prints totals that are
 safe to share. It reports; it never changes the estimator or `K`. A public
 diagram corpus with exact labels exists in `tests/fixtures/diagrams`, with an
-accuracy gate in `tests/diagram_corpus.rs`; the open-licence set of real
-screenshots in issue #9 is still open.
+accuracy gate in `tests/diagram_corpus.rs`. `tests/fixtures/screenshots` has 20
+screenshots with exact labels, of pages made for the test; no screenshot from
+real use is committed.
 
 ## Components
 
@@ -139,4 +140,4 @@ failed: read_failed 1
 Unit tests in each module cover the manifest rules, the metrics, error
 redaction, the guard, the survey walk (nested folders, SVG, symbolic links) and
 the panic mapping. Images are rendered at test time through
-`tests/support/mod.rs`; no real screenshot is committed.
+`tests/support/mod.rs`; these tests use no committed image.

@@ -37,6 +37,9 @@ with the code it returns).
 - `tests/fixtures/diagrams/` — public corpus of diagram images with exact
   font-size labels (`render.sh` regenerates it, `calibration/` checks the
   labels).
+- `tests/fixtures/screenshots/` — 20 screenshots with exact font-size labels
+  (`render.ps1` takes them again on Windows); `tests/screenshots.rs` records
+  their estimates.
 - `examples/eval/` — private Cargo example run by `just eval`: scores the font
   estimate on a labelled folder or surveys an unlabelled one, and prints totals
   only. Not part of the released binary.
